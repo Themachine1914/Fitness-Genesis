@@ -1,9 +1,72 @@
 import { PLAN } from "@/lib/plan";
 import { addDays, isValidDate, todayDate } from "@/lib/dates";
+import {
+  computeBadges,
+  complianceStreak,
+  hoyToca,
+  weekSessionCounts,
+  weightProgress,
+} from "@/lib/gamification";
 import { json, requireIngest } from "@/lib/http";
 import { sportDef } from "@/lib/sports";
 import { getStore } from "@/lib/store";
-import { bpFlag, dayNutrition, mealTotals } from "@/lib/stats";
+import {
+  bpFlag,
+  dayNutrition,
+  loggedDateSet,
+  loggingStreak,
+  mealTotals,
+} from "@/lib/stats";
+import type { DailyLog, Meal } from "@/lib/types";
+
+function mealLite(m: Meal) {
+  return {
+    id: m.id,
+    mealType: m.mealType,
+    description: m.description,
+    items: m.items,
+    calories: m.calories,
+    proteinG: m.proteinG,
+    carbsG: m.carbsG,
+    fatG: m.fatG,
+    sodiumMg: m.sodiumMg,
+    hasPhoto: Boolean(m.photoThumb),
+    usedAi: m.usedAi,
+    createdAt: m.createdAt,
+  };
+}
+
+function dayPayload(date: string, log: DailyLog | undefined, dayMeals: Meal[]) {
+  const nutrition = dayNutrition(log, dayMeals);
+  return {
+    date,
+    weightLb: log?.weightLb ?? null,
+    waistIn: log?.waistIn ?? null,
+    bloodPressure:
+      log?.bpSystolic != null && log?.bpDiastolic != null
+        ? {
+            systolic: log.bpSystolic,
+            diastolic: log.bpDiastolic,
+            pulse: log.pulse ?? null,
+            flag: bpFlag(log.bpSystolic, log.bpDiastolic),
+          }
+        : null,
+    pulse: log?.pulse ?? null,
+    sleepHours: log?.sleepHours ?? null,
+    bedtime: log?.bedtime ?? null,
+    steps: log?.steps ?? null,
+    activeCalories: log?.activeCalories ?? null,
+    restingHr: log?.restingHr ?? null,
+    hrvMs: log?.hrvMs ?? null,
+    alcoholDrinks: log?.alcoholDrinks ?? null,
+    mood: log?.mood ?? null,
+    stress: log?.stress ?? null,
+    hunger: log?.hunger ?? null,
+    notes: log?.notes ?? null,
+    nutrition,
+    meals: dayMeals.map(mealLite),
+  };
+}
 
 export async function GET(req: Request) {
   const denied = requireIngest(req);
@@ -23,88 +86,19 @@ export async function GET(req: Request) {
     store.getSettings(),
   ]);
 
-  const mealsByDate = new Map<string, typeof meals>();
+  const mealsByDate = new Map<string, Meal[]>();
   for (const m of meals) {
     const list = mealsByDate.get(m.date) ?? [];
     list.push(m);
     mealsByDate.set(m.date, list);
   }
 
-  const daysOut = logs.map((log) => {
-    const dayMeals = mealsByDate.get(log.date) ?? [];
-    const nutrition = dayNutrition(log, dayMeals);
-    return {
-      date: log.date,
-      weightLb: log.weightLb ?? null,
-      waistIn: log.waistIn ?? null,
-      bloodPressure:
-        log.bpSystolic != null && log.bpDiastolic != null
-          ? {
-              systolic: log.bpSystolic,
-              diastolic: log.bpDiastolic,
-              pulse: log.pulse ?? null,
-              flag: bpFlag(log.bpSystolic, log.bpDiastolic),
-            }
-          : null,
-      sleepHours: log.sleepHours ?? null,
-      steps: log.steps ?? null,
-      activeCalories: log.activeCalories ?? null,
-      restingHr: log.restingHr ?? null,
-      alcoholDrinks: log.alcoholDrinks ?? null,
-      mood: log.mood ?? null,
-      stress: log.stress ?? null,
-      notes: log.notes ?? null,
-      nutrition,
-      meals: dayMeals.map((m) => ({
-        id: m.id,
-        mealType: m.mealType,
-        description: m.description,
-        items: m.items,
-        calories: m.calories,
-        proteinG: m.proteinG,
-        carbsG: m.carbsG,
-        fatG: m.fatG,
-        sodiumMg: m.sodiumMg,
-        hasPhoto: Boolean(m.photoThumb),
-        usedAi: m.usedAi,
-        createdAt: m.createdAt,
-      })),
-    };
-  });
+  const daysOut = logs.map((log) => dayPayload(log.date, log, mealsByDate.get(log.date) ?? []));
 
-  const mealDates = new Set(meals.map((m) => m.date));
-  for (const date of mealDates) {
-    if (!daysOut.some((d) => d.date === date)) {
-      const dayMeals = mealsByDate.get(date) ?? [];
-      daysOut.push({
-        date,
-        weightLb: null,
-        waistIn: null,
-        bloodPressure: null,
-        sleepHours: null,
-        steps: null,
-        activeCalories: null,
-        restingHr: null,
-        alcoholDrinks: null,
-        mood: null,
-        stress: null,
-        notes: null,
-        nutrition: dayNutrition(undefined, dayMeals),
-        meals: dayMeals.map((m) => ({
-          id: m.id,
-          mealType: m.mealType,
-          description: m.description,
-          items: m.items,
-          calories: m.calories,
-          proteinG: m.proteinG,
-          carbsG: m.carbsG,
-          fatG: m.fatG,
-          sodiumMg: m.sodiumMg,
-          hasPhoto: Boolean(m.photoThumb),
-          usedAi: m.usedAi,
-          createdAt: m.createdAt,
-        })),
-      });
+  const seen = new Set(daysOut.map((d) => d.date));
+  for (const date of mealsByDate.keys()) {
+    if (!seen.has(date)) {
+      daysOut.push(dayPayload(date, undefined, mealsByDate.get(date) ?? []));
     }
   }
   daysOut.sort((a, b) => a.date.localeCompare(b.date));
@@ -116,6 +110,13 @@ export async function GET(req: Request) {
   } else if (latestBp?.bloodPressure?.flag === "high") {
     alerts.push("Lectura ≥140/90. Sigue tu medicación y coméntalo con tu médico.");
   }
+
+  const logged = loggedDateSet(logs, meals, workouts);
+  const logStreak = loggingStreak(logged, to);
+  const comply = complianceStreak(logs, meals, workouts, to);
+  const todayMeals = mealsByDate.get(to) ?? [];
+  const todayLog = logs.find((l) => l.date === to);
+  const todayNutrition = dayNutrition(todayLog, todayMeals);
 
   return json({
     generatedAt: new Date().toISOString(),
@@ -132,6 +133,8 @@ export async function GET(req: Request) {
       calorieTarget: PLAN.calorieTarget,
       proteinTargetG: PLAN.proteinTargetG,
       sodiumTargetMg: PLAN.sodiumTargetMg,
+      sleepTargetHours: PLAN.sleepTargetHours,
+      gymDays: PLAN.gymDays,
     },
     sportFocus: {
       sport: settings.sportFocus,
@@ -160,6 +163,26 @@ export async function GET(req: Request) {
       source: w.source,
     })),
     mealTotals: mealTotals(meals),
+    progress: weightProgress(logs),
+    hoyToca: hoyToca(to),
+    streaks: {
+      logging: logStreak,
+      compliance: comply,
+    },
+    remaining: {
+      calories: PLAN.calorieTarget - todayNutrition.calories,
+      proteinG: Math.max(0, PLAN.proteinTargetG - todayNutrition.proteinG),
+    },
+    weeklySessions: weekSessionCounts(workouts, to, settings.weeklySessionTarget),
+    badges: computeBadges({
+      logs,
+      meals,
+      workouts,
+      today: to,
+      loggingStreak: logStreak,
+      complianceStreak: comply,
+      weeklyTarget: settings.weeklySessionTarget,
+    }),
     alerts,
     disclaimer:
       "Registro personal. Las fotos de comida son estimaciones aproximadas. No sustituye consulta médica.",

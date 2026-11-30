@@ -14,6 +14,7 @@ export const PLAN = {
   proteinTargetG: 190,
   sodiumTargetMg: 1500,
   sodiumUpperMg: 2300,
+  sleepTargetHours: 7,
   lossBandLbPerWeek: [1, 1.5] as const,
   conditions: ["Hipertensión arterial", "Medicación diaria"],
 } as const;

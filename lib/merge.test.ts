@@ -19,6 +19,22 @@ test("ingest parses apple health payload and defaults date", () => {
   assert.equal(workouts[0].sport, "gym");
 });
 
+test("ingest accepts HRV, bedtime ISO and hunger", () => {
+  const { log } = parseIngest({
+    date: "2026-11-30",
+    resting_heart_rate: 62,
+    hrv_ms: 44.5,
+    sleep_start: "2026-11-29T22:41:00-04:00",
+    hunger: 4,
+    drinks: 1,
+  });
+  assert.equal(log.restingHr, 62);
+  assert.equal(log.hrvMs, 44.5);
+  assert.equal(log.bedtime, "22:41");
+  assert.equal(log.hunger, 4);
+  assert.equal(log.alcoholDrinks, 1);
+});
+
 test("ingest maps Apple Health cycling trainer and running distance", () => {
   const { workouts } = parseIngest({
     date: "2026-11-30",

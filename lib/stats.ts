@@ -101,6 +101,47 @@ export function isGymDay(date: string): boolean {
   return (PLAN.gymDays as readonly number[]).includes(dow);
 }
 
+export function isDayLogged(log?: DailyLog, mealCount = 0, workoutCount = 0): boolean {
+  if (mealCount > 0 || workoutCount > 0) return true;
+  if (!log) return false;
+  return (
+    log.weightLb != null ||
+    log.waistIn != null ||
+    log.bpSystolic != null ||
+    log.sleepHours != null ||
+    log.bedtime != null ||
+    log.steps != null ||
+    log.restingHr != null ||
+    log.hrvMs != null ||
+    log.mood != null ||
+    log.stress != null ||
+    log.hunger != null ||
+    Boolean(log.notes) ||
+    log.alcoholDrinks != null ||
+    log.activeCalories != null
+  );
+}
+
+export function loggedDateSet(logs: DailyLog[], meals: Meal[], workouts: Workout[]): Set<string> {
+  const dates = new Set<string>();
+  const mealsByDate = countByDate(meals);
+  const workoutsByDate = countByDate(workouts);
+  for (const log of logs) {
+    if (isDayLogged(log, mealsByDate.get(log.date) ?? 0, workoutsByDate.get(log.date) ?? 0)) {
+      dates.add(log.date);
+    }
+  }
+  for (const m of meals) dates.add(m.date);
+  for (const w of workouts) dates.add(w.date);
+  return dates;
+}
+
+function countByDate(rows: { date: string }[]): Map<string, number> {
+  const map = new Map<string, number>();
+  for (const row of rows) map.set(row.date, (map.get(row.date) ?? 0) + 1);
+  return map;
+}
+
 export function chartDates(today: string) {
   return eachDate(PLAN.startDate, today < PLAN.endDate ? today : PLAN.endDate);
 }

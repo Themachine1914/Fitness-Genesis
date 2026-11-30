@@ -5,6 +5,7 @@ import { PLAN } from "@/lib/plan";
 import { todayDate } from "@/lib/dates";
 import { SPORTS, formatWorkoutLine, sportHas, type SportId } from "@/lib/sports";
 import type { DailyLog, Workout } from "@/lib/types";
+import { Scale } from "./check-in";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { Label } from "./ui/label";
@@ -115,28 +116,45 @@ export function DailyForm() {
       <Label htmlFor="date">Fecha</Label>
       <Input id="date" type="date" value={date} min={PLAN.startDate} max={PLAN.endDate} onChange={(e) => setDate(e.target.value)} />
 
+      <section className="rounded-3xl border border-amber-400/20 bg-amber-400/8 p-4 space-y-3">
+        <h2 className="font-medium">Check-in (10 s)</h2>
+        <Scale label="Ánimo" low="Bajo" high="Alto" value={log.mood} onChange={(v) => set("mood", v)} />
+        <Scale label="Estrés" low="Calma" high="Alto" value={log.stress} onChange={(v) => set("stress", v)} />
+        <Scale label="Hambre" low="Nada" high="Mucha" value={log.hunger} onChange={(v) => set("hunger", v)} />
+      </section>
+
+      <h2 className="font-medium">Presión de la mañana</h2>
       <fieldset className="grid grid-cols-2 gap-3">
-        <Field label="Peso (lb)" value={log.weightLb} onChange={(v) => set("weightLb", v)} step="0.1" />
-        <Field label="Cintura (in)" value={log.waistIn} onChange={(v) => set("waistIn", v)} step="0.1" />
         <Field label="Sistólica" value={log.bpSystolic} onChange={(v) => set("bpSystolic", v)} />
         <Field label="Diastólica" value={log.bpDiastolic} onChange={(v) => set("bpDiastolic", v)} />
         <Field label="Pulso" value={log.pulse} onChange={(v) => set("pulse", v)} />
         <Field label="FC reposo" value={log.restingHr} onChange={(v) => set("restingHr", v)} />
+        <Field label="HRV (ms)" value={log.hrvMs} onChange={(v) => set("hrvMs", v)} step="0.1" />
         <Field label="Sueño (h)" value={log.sleepHours} onChange={(v) => set("sleepHours", v)} step="0.1" />
+      </fieldset>
+      <div className="space-y-1.5">
+        <Label htmlFor="bedtime">Hora de acostarte</Label>
+        <Input
+          id="bedtime"
+          type="time"
+          value={log.bedtime ?? ""}
+          onChange={(e) => set("bedtime", e.target.value || undefined)}
+        />
+      </div>
+
+      <h2 className="font-medium">Cuerpo y hábitos</h2>
+      <fieldset className="grid grid-cols-2 gap-3">
+        <Field label="Peso (lb)" value={log.weightLb} onChange={(v) => set("weightLb", v)} step="0.1" />
+        <Field label="Cintura (in)" value={log.waistIn} onChange={(v) => set("waistIn", v)} step="0.1" />
         <Field label="Pasos" value={log.steps} onChange={(v) => set("steps", v)} />
         <Field label="Cal. activas" value={log.activeCalories} onChange={(v) => set("activeCalories", v)} />
-        <Field label="Bebidas alcohol" value={log.alcoholDrinks} onChange={(v) => set("alcoholDrinks", v)} step="0.5" />
+        <Field label="Bebidas anoche" value={log.alcoholDrinks} onChange={(v) => set("alcoholDrinks", v)} step="0.5" />
         <Field label="kcal manuales" value={log.caloriesManual} onChange={(v) => set("caloriesManual", v)} />
         <Field label="Proteína g man." value={log.proteinManualG} onChange={(v) => set("proteinManualG", v)} />
       </fieldset>
       <p className="text-xs text-stone-500">
-        kcal y proteína manuales solo si quieres sobrescribir la suma de fotos de comida.
+        Cintura: una vez por semana. kcal/proteína manuales solo si quieres sobrescribir las fotos de comida.
       </p>
-
-      <div className="grid grid-cols-2 gap-3">
-        <Scale label="Ánimo" value={log.mood} onChange={(v) => set("mood", v)} />
-        <Scale label="Estrés" value={log.stress} onChange={(v) => set("stress", v)} />
-      </div>
 
       <div>
         <Label htmlFor="notes">Notas</Label>
@@ -250,32 +268,3 @@ function Field({
   );
 }
 
-function Scale({
-  label,
-  value,
-  onChange,
-}: {
-  label: string;
-  value?: number;
-  onChange: (v: number | undefined) => void;
-}) {
-  return (
-    <div>
-      <Label>{label} (1–5)</Label>
-      <div className="mt-2 flex gap-1">
-        {[1, 2, 3, 4, 5].map((n) => (
-          <button
-            key={n}
-            type="button"
-            onClick={() => onChange(n)}
-            className={`h-11 flex-1 rounded-xl text-sm font-semibold ${
-              value === n ? "bg-amber-400 text-stone-950" : "bg-white/8 text-stone-300"
-            }`}
-          >
-            {n}
-          </button>
-        ))}
-      </div>
-    </div>
-  );
-}

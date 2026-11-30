@@ -1,7 +1,7 @@
 import type { DailyLog, IngestPayload, LogSource, Workout } from "./types";
 import { isValidDate, todayDate } from "./dates";
 import { derivedPace, derivedSpeed, inferIndoor, inferSport, isSportId, round2 } from "./sports";
-import { nid, num } from "./utils";
+import { nid, num, parseBedtime, scale15 } from "./utils";
 
 const LOG_KEYS = [
   "weightLb",
@@ -10,14 +10,17 @@ const LOG_KEYS = [
   "bpDiastolic",
   "pulse",
   "sleepHours",
+  "bedtime",
   "steps",
   "activeCalories",
   "restingHr",
+  "hrvMs",
   "alcoholDrinks",
   "caloriesManual",
   "proteinManualG",
   "mood",
   "stress",
+  "hunger",
   "notes",
 ] as const;
 
@@ -42,6 +45,10 @@ export function mergeLogFields(
     }
   }
   if (incoming.notes !== undefined) next.notes = incoming.notes;
+  if (incoming.bedtime !== undefined) {
+    const parsed = parseBedtime(incoming.bedtime);
+    if (parsed) next.bedtime = parsed;
+  }
   next.source = current && current.source && current.source !== source ? "merged" : source;
   return next;
 }
@@ -58,11 +65,17 @@ export function parseIngest(payload: IngestPayload): {
     waistIn: num(payload.waist_in),
     steps: num(payload.steps),
     activeCalories: num(payload.active_calories ?? payload.active_energy_kcal),
-    restingHr: num(payload.resting_hr),
-    sleepHours: num(payload.sleep_hours),
+    restingHr: num(payload.resting_hr ?? payload.resting_heart_rate ?? payload.rhr),
+    hrvMs: num(payload.hrv_ms ?? payload.hrv ?? payload.hrv_rmssd ?? payload.heart_rate_variability),
+    sleepHours: num(payload.sleep_hours ?? payload.sleep),
+    bedtime: parseBedtime(payload.bedtime ?? payload.sleep_bedtime ?? payload.sleep_start ?? payload.in_bed_time),
     bpSystolic: num(payload.blood_pressure?.systolic ?? payload.bp_systolic),
     bpDiastolic: num(payload.blood_pressure?.diastolic ?? payload.bp_diastolic),
     pulse: num(payload.blood_pressure?.pulse ?? payload.pulse),
+    hunger: scale15(payload.hunger),
+    mood: scale15(payload.mood),
+    stress: scale15(payload.stress),
+    alcoholDrinks: num(payload.alcohol_drinks ?? payload.drinks),
   };
 
   const workouts = (payload.workouts ?? [])

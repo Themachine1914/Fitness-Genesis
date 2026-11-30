@@ -13,7 +13,9 @@ curl -sS -X POST "$BASE/api/ingest" \
     "steps": 6420,
     "active_calories": 310,
     "resting_hr": 66,
+    "hrv_ms": 41,
     "sleep_hours": 6.5,
+    "bedtime": "22:45",
     "blood_pressure": { "systolic": 138, "diastolic": 86, "pulse": 70 },
     "workouts": [
       {

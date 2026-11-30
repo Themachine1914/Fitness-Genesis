@@ -29,14 +29,17 @@ type LogRow = {
   bp_diastolic: number | null;
   pulse: number | null;
   sleep_hours: number | null;
+  bedtime: string | null;
   steps: number | null;
   active_calories: number | null;
   resting_hr: number | null;
+  hrv_ms: number | null;
   alcohol_drinks: number | null;
   calories_manual: number | null;
   protein_manual_g: number | null;
   mood: number | null;
   stress: number | null;
+  hunger: number | null;
   notes: string | null;
   source: DailyLog["source"] | null;
   updated_at: string;
@@ -57,14 +60,17 @@ function fromLog(row: LogRow): DailyLog {
     bpDiastolic: n(row.bp_diastolic),
     pulse: n(row.pulse),
     sleepHours: n(row.sleep_hours),
+    bedtime: row.bedtime ?? undefined,
     steps: n(row.steps),
     activeCalories: n(row.active_calories),
     restingHr: n(row.resting_hr),
+    hrvMs: n(row.hrv_ms),
     alcoholDrinks: n(row.alcohol_drinks),
     caloriesManual: n(row.calories_manual),
     proteinManualG: n(row.protein_manual_g),
     mood: n(row.mood),
     stress: n(row.stress),
+    hunger: n(row.hunger),
     notes: row.notes ?? undefined,
     source: row.source ?? undefined,
     updatedAt: row.updated_at,
@@ -88,15 +94,15 @@ export const pgStore: HealthStore = {
     const rows = await sql()`
       insert into daily_logs (
         date, weight_lb, waist_in, bp_systolic, bp_diastolic, pulse,
-        sleep_hours, steps, active_calories, resting_hr, alcohol_drinks,
-        calories_manual, protein_manual_g, mood, stress, notes, source, updated_at
+        sleep_hours, bedtime, steps, active_calories, resting_hr, hrv_ms, alcohol_drinks,
+        calories_manual, protein_manual_g, mood, stress, hunger, notes, source, updated_at
       ) values (
         ${log.date}::date, ${log.weightLb ?? null}, ${log.waistIn ?? null},
         ${log.bpSystolic ?? null}, ${log.bpDiastolic ?? null}, ${log.pulse ?? null},
-        ${log.sleepHours ?? null}, ${log.steps ?? null}, ${log.activeCalories ?? null},
-        ${log.restingHr ?? null}, ${log.alcoholDrinks ?? null},
+        ${log.sleepHours ?? null}, ${log.bedtime ?? null}, ${log.steps ?? null}, ${log.activeCalories ?? null},
+        ${log.restingHr ?? null}, ${log.hrvMs ?? null}, ${log.alcoholDrinks ?? null},
         ${log.caloriesManual ?? null}, ${log.proteinManualG ?? null},
-        ${log.mood ?? null}, ${log.stress ?? null}, ${log.notes ?? null},
+        ${log.mood ?? null}, ${log.stress ?? null}, ${log.hunger ?? null}, ${log.notes ?? null},
         ${log.source ?? null}, ${log.updatedAt}
       )
       on conflict (date) do update set
@@ -106,14 +112,17 @@ export const pgStore: HealthStore = {
         bp_diastolic = excluded.bp_diastolic,
         pulse = excluded.pulse,
         sleep_hours = excluded.sleep_hours,
+        bedtime = excluded.bedtime,
         steps = excluded.steps,
         active_calories = excluded.active_calories,
         resting_hr = excluded.resting_hr,
+        hrv_ms = excluded.hrv_ms,
         alcohol_drinks = excluded.alcohol_drinks,
         calories_manual = excluded.calories_manual,
         protein_manual_g = excluded.protein_manual_g,
         mood = excluded.mood,
         stress = excluded.stress,
+        hunger = excluded.hunger,
         notes = excluded.notes,
         source = excluded.source,
         updated_at = excluded.updated_at

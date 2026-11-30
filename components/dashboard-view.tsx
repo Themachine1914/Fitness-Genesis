@@ -2,11 +2,19 @@
 
 import type { ReactNode } from "react";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { PLAN } from "@/lib/plan";
 import { SPORTS, type SportId } from "@/lib/sports";
-import { BpChart, WeightChart } from "./charts";
+import type { Badge, HoyToca, WeightProgress } from "@/lib/gamification";
+import { CheckIn } from "./check-in";
+
+const WeightChart = dynamic(() => import("./charts").then((m) => m.WeightChart), { ssr: false });
+const BpChart = dynamic(() => import("./charts").then((m) => m.BpChart), { ssr: false });
+const SleepChart = dynamic(() => import("./charts").then((m) => m.SleepChart), { ssr: false });
+const HeartChart = dynamic(() => import("./charts").then((m) => m.HeartChart), { ssr: false });
+const SessionsChart = dynamic(() => import("./charts").then((m) => m.SessionsChart), { ssr: false });
 
 type Dashboard = {
   today: string;
@@ -20,6 +28,7 @@ type Dashboard = {
   };
   meals: { id: string; mealType: string; calories: number; proteinG: number; photoThumb?: string }[];
   streak: number;
+  complianceStreak: number;
   neverFail: { ok: boolean; missedYesterday: boolean };
   sportFocus: { sport: SportId; label: string; weeklySessionTarget: number };
   workoutsWeek: { done: number; target: number; focusDone: number };
@@ -34,6 +43,16 @@ type Dashboard = {
   } | null;
   weightSeries: { date: string; weight: number | null; goal: number; pace1: number; pace15: number }[];
   bpSeries: { date: string; systolic: number | null; diastolic: number | null }[];
+  sleepSeries: { date: string; sleep: number | null; target: number }[];
+  heartSeries: { date: string; restingHr: number | null; hrvMs: number | null }[];
+  weeklySessions: { label: string; sessions: number; target: number }[];
+  progress: WeightProgress;
+  hoyToca: HoyToca;
+  kcalRemaining: number;
+  proteinRemaining: number;
+  weekHasWaist: boolean;
+  checkin: { mood: number | null; stress: number | null; hunger: number | null; complete: boolean };
+  badges: Badge[];
 };
 
 export function DashboardView() {
@@ -42,7 +61,18 @@ export function DashboardView() {
   const [error, setError] = useState("");
   const [savingFocus, setSavingFocus] = useState(false);
 
+  async function load() {
+    const res = await fetch("/api/dashboard");
+    if (res.status === 401) {
+      router.replace("/login");
+      return;
+    }
+    if (!res.ok) throw new Error("No se pudo cargar");
+    setData((await res.json()) as Dashboard);
+  }
+
   useEffect(() => {
+    let cancelled = false;
     fetch("/api/dashboard")
       .then(async (res) => {
         if (res.status === 401) {
@@ -50,9 +80,15 @@ export function DashboardView() {
           return;
         }
         if (!res.ok) throw new Error("No se pudo cargar");
-        setData((await res.json()) as Dashboard);
+        const json = (await res.json()) as Dashboard;
+        if (!cancelled) setData(json);
       })
-      .catch(() => setError("No se pudo cargar el tablero."));
+      .catch(() => {
+        if (!cancelled) setError("No se pudo cargar el tablero.");
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [router]);
 
   async function changeFocus(sport: SportId, weeklySessionTarget?: number) {
@@ -64,12 +100,13 @@ export function DashboardView() {
     });
     setSavingFocus(false);
     if (!res.ok) return;
-    const dash = await fetch("/api/dashboard");
-    if (dash.ok) setData((await dash.json()) as Dashboard);
+    await load().catch(() => undefined);
   }
 
   if (error) return <p className="text-rose-300">{error}</p>;
   if (!data) return <p className="text-stone-400">Cargando tu día…</p>;
+
+  const earned = data.badges.filter((b) => b.earned).length;
 
   return (
     <div className="space-y-6">
@@ -83,39 +120,33 @@ export function DashboardView() {
         </p>
       </header>
 
-      <Card title="Deporte activo">
-        <p className="text-xs text-stone-500">
-          El coach lee este foco en /api/summary y adapta el plan si lo cambias.
-        </p>
-        <div className="flex flex-wrap gap-1.5">
-          {SPORTS.map((s) => (
-            <button
-              key={s.id}
-              type="button"
-              disabled={savingFocus}
-              onClick={() => void changeFocus(s.id)}
-              className={`rounded-full px-3 py-1.5 text-xs ${
-                data.sportFocus.sport === s.id ? "bg-amber-400 text-stone-950" : "bg-black/30 text-stone-300"
-              }`}
-            >
-              {s.short}
-            </button>
-          ))}
-        </div>
-        <label className="flex items-center gap-2 text-sm text-stone-300">
-          Sesiones/semana
-          <input
-            className="h-10 w-16 rounded-xl border border-white/10 bg-black/25 px-2 text-center"
-            inputMode="numeric"
-            defaultValue={data.sportFocus.weeklySessionTarget}
-            key={data.sportFocus.weeklySessionTarget}
-            onBlur={(e) => {
-              const n = Number(e.target.value);
-              if (n > 0) void changeFocus(data.sportFocus.sport, n);
-            }}
-          />
-        </label>
-      </Card>
+      <HoyTocaCard
+        plan={data.hoyToca}
+        protein={data.nutrition.proteinG}
+        proteinLeft={data.proteinRemaining}
+        kcal={data.nutrition.calories}
+        kcalLeft={data.kcalRemaining}
+      />
+
+      <ProgressCard progress={data.progress} />
+
+      <CheckIn
+        key={data.today}
+        date={data.today}
+        mood={data.checkin.mood}
+        stress={data.checkin.stress}
+        hunger={data.checkin.hunger}
+        onSaved={(next) =>
+          setData((prev) =>
+            prev
+              ? {
+                  ...prev,
+                  checkin: { ...next, complete: next.mood != null && next.stress != null && next.hunger != null },
+                }
+              : prev,
+          )
+        }
+      />
 
       {data.latestBp?.flag === "crisis" ? (
         <div className="rounded-3xl border border-rose-400/40 bg-rose-500/15 p-4">
@@ -133,7 +164,12 @@ export function DashboardView() {
       ) : null}
 
       <section className="grid grid-cols-2 gap-3">
-        <Stat label="Racha" value={`${data.streak}d`} hint="Nunca fallar dos veces" warn={!data.neverFail.ok} />
+        <Stat
+          label="Racha"
+          value={`${data.complianceStreak}d`}
+          hint={data.neverFail.ok ? "Cumpliendo (log + gym)" : "Nunca fallar dos veces"}
+          warn={!data.neverFail.ok}
+        />
         <Stat
           label="Sesiones sem."
           value={`${data.workoutsWeek.done}/${data.workoutsWeek.target}`}
@@ -142,14 +178,32 @@ export function DashboardView() {
         <Stat
           label="Sueño 7d"
           value={data.sleep.avg != null ? `${data.sleep.avg.toFixed(1)} h` : "—"}
-          hint={data.sleep.n ? `${data.sleep.n} noches` : "Sin datos"}
+          hint={data.sleep.n ? `${data.sleep.n} noches · meta ${PLAN.sleepTargetHours} h` : "Sin datos"}
         />
-        <Stat label="Alcohol sem." value={`${data.alcohol}`} hint="bebidas esta semana" />
+        <Stat label="Bebidas sem." value={`${data.alcohol}`} hint="por noche, esta semana" />
       </section>
+
+      <Card title={`Medallas · ${earned}/${data.badges.length}`}>
+        <p className="text-xs text-stone-500">Semanas 3/3, cada 5 lb y rachas de 7 días.</p>
+        <div className="grid grid-cols-3 gap-2">
+          {data.badges.map((b) => (
+            <div
+              key={b.id}
+              className={`rounded-2xl px-2 py-3 text-center ${
+                b.earned ? "border border-amber-400/30 bg-amber-400/12" : "border border-white/6 bg-black/20 opacity-55"
+              }`}
+            >
+              <p className="text-lg leading-none">{b.emoji}</p>
+              <p className="mt-1 text-[11px] font-semibold leading-tight">{b.title}</p>
+              <p className="mt-0.5 text-[10px] text-stone-500">{b.hint}</p>
+            </div>
+          ))}
+        </div>
+      </Card>
 
       <Card title="Hoy vs. metas">
         <Meter label="Calorías" value={data.nutrition.calories} target={PLAN.calorieTarget} unit="kcal" />
-        <Meter label="Proteína" value={data.nutrition.proteinG} target={PLAN.proteinTargetG} unit="g" invert={false} />
+        <Meter label="Proteína" value={data.nutrition.proteinG} target={PLAN.proteinTargetG} unit="g" />
         <Meter
           label="Sodio"
           value={data.nutrition.sodiumMg}
@@ -160,6 +214,9 @@ export function DashboardView() {
         />
         {data.nutrition.usedManual ? (
           <p className="text-xs text-stone-500">Estás usando calorías/proteína manuales del registro.</p>
+        ) : null}
+        {!data.weekHasWaist ? (
+          <p className="text-xs text-amber-200/80">Cintura: anótala una vez esta semana (pulgadas).</p>
         ) : null}
         <div className="flex gap-2 pt-1">
           <Link
@@ -199,16 +256,71 @@ export function DashboardView() {
         )}
       </Card>
 
+      <Card title="Deporte activo">
+        <p className="text-xs text-stone-500">
+          El coach lee este foco en /api/summary y adapta el plan si lo cambias.
+        </p>
+        <div className="flex flex-wrap gap-1.5">
+          {SPORTS.map((s) => (
+            <button
+              key={s.id}
+              type="button"
+              disabled={savingFocus}
+              onClick={() => void changeFocus(s.id)}
+              className={`rounded-full px-3 py-1.5 text-xs ${
+                data.sportFocus.sport === s.id ? "bg-amber-400 text-stone-950" : "bg-black/30 text-stone-300"
+              }`}
+            >
+              {s.short}
+            </button>
+          ))}
+        </div>
+        <label className="flex items-center gap-2 text-sm text-stone-300">
+          Sesiones/semana
+          <input
+            className="h-10 w-16 rounded-xl border border-white/10 bg-black/25 px-2 text-center"
+            inputMode="numeric"
+            defaultValue={data.sportFocus.weeklySessionTarget}
+            key={data.sportFocus.weeklySessionTarget}
+            onBlur={(e) => {
+              const n = Number(e.target.value);
+              if (n > 0) void changeFocus(data.sportFocus.sport, n);
+            }}
+          />
+        </label>
+      </Card>
+
       <Card title="Peso vs. meta y ritmo saludable">
         <p className="mb-3 text-xs text-stone-500">
-          La meta de 250 lb en 12 semanas es agresiva (~3.3 lb/sem). Las líneas verdes marcan 1–1.5 lb/sem.
+          Línea blanca = 250 lb. Verdes = 1–1.5 lb/sem (ritmo más seguro que ~3.3 lb/sem).
         </p>
         <WeightChart data={data.weightSeries} />
       </Card>
 
-      <Card title="Presión (mañana)">
-        <p className="mb-3 text-xs text-stone-500">Referencias 130/80 (ámbar) y 140/90 (rojo).</p>
+      <Card title="Presión de la mañana">
+        <p className="mb-3 text-xs text-stone-500">
+          Bandas ámbar 130/80 y rojas 140/90. Toma tu medicación aunque la curva baje.
+        </p>
         <BpChart data={data.bpSeries} />
+      </Card>
+
+      <Card title="Sueño vs. 7 horas">
+        <p className="mb-3 text-xs text-stone-500">
+          Menos de 6 h varios días sube el hambre y la presión. La zona verde es ≥7 h.
+        </p>
+        <SleepChart data={data.sleepSeries} />
+      </Card>
+
+      <Card title="FC en reposo y HRV">
+        <p className="mb-3 text-xs text-stone-500">
+          FC reposo a la baja y HRV al alza = mejor recuperación. El atajo de Salud las manda juntas.
+        </p>
+        <HeartChart data={data.heartSeries} />
+      </Card>
+
+      <Card title="Sesiones por semana">
+        <p className="mb-3 text-xs text-stone-500">Meta 3/3. Lun / Mié / Vie gym; el resto caminata o descanso.</p>
+        <SessionsChart data={data.weeklySessions} />
       </Card>
 
       <p className="text-center text-[11px] text-stone-600">
@@ -216,6 +328,76 @@ export function DashboardView() {
         {data.storage === "json" ? " Datos locales (archivo)." : " Postgres conectado."}
       </p>
     </div>
+  );
+}
+
+function HoyTocaCard({
+  plan,
+  protein,
+  proteinLeft,
+  kcal,
+  kcalLeft,
+}: {
+  plan: HoyToca;
+  protein: number;
+  proteinLeft: number;
+  kcal: number;
+  kcalLeft: number;
+}) {
+  const emoji = plan.kind === "gym" ? "🏋️" : plan.kind === "walk" ? "🚶" : "🌙";
+  return (
+    <section className="rounded-3xl border border-white/10 bg-gradient-to-br from-amber-400/16 to-white/4 p-4">
+      <p className="text-[11px] font-semibold uppercase tracking-wide text-amber-300/90">Hoy toca</p>
+      <h2 className="font-serif mt-1 text-2xl">
+        {emoji} {plan.title}
+      </h2>
+      <p className="mt-1 text-sm text-stone-300">
+        {plan.window ? `${plan.window} · ` : null}
+        {plan.hint}
+      </p>
+      <div className="mt-4 grid grid-cols-2 gap-3">
+        <div className="rounded-2xl bg-black/25 p-3">
+          <p className="text-[11px] uppercase tracking-wide text-stone-500">Proteína</p>
+          <p className="font-serif text-xl">{Math.round(protein)} / {PLAN.proteinTargetG} g</p>
+          <p className="text-xs text-stone-400">
+            {proteinLeft > 0 ? `Faltan ${Math.round(proteinLeft)} g` : "Meta cubierta"}
+          </p>
+        </div>
+        <div className="rounded-2xl bg-black/25 p-3">
+          <p className="text-[11px] uppercase tracking-wide text-stone-500">kcal</p>
+          <p className="font-serif text-xl">{Math.round(kcal)} / {PLAN.calorieTarget}</p>
+          <p className="text-xs text-stone-400">
+            {kcalLeft >= 0 ? `Quedan ${Math.round(kcalLeft)}` : `${Math.round(-kcalLeft)} de más`}
+          </p>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function ProgressCard({ progress }: { progress: WeightProgress }) {
+  const current = progress.currentLb ?? progress.startLb;
+  return (
+    <section className="rounded-3xl border border-white/8 bg-white/4 p-4">
+      <div className="mb-2 flex items-end justify-between">
+        <div>
+          <p className="text-[11px] uppercase tracking-wide text-stone-500">Camino a 250 lb</p>
+          <p className="font-serif text-2xl">{current} lb</p>
+        </div>
+        <p className="text-sm text-stone-400">
+          {progress.lostLb > 0 ? `−${progress.lostLb} lb` : "Aún en el arranque"} · {progress.pct}%
+        </p>
+      </div>
+      <div className="h-3 overflow-hidden rounded-full bg-black/40">
+        <div
+          className="h-full rounded-full bg-gradient-to-r from-amber-400 to-emerald-400"
+          style={{ width: `${progress.pct}%` }}
+        />
+      </div>
+      <p className="mt-2 text-xs text-stone-500">
+        {progress.startLb} → {progress.goalLb} lb · quedan {progress.remainingLb} lb
+      </p>
+    </section>
   );
 }
 

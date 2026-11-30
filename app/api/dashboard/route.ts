@@ -1,5 +1,12 @@
 import { PLAN } from "@/lib/plan";
-import { addDays, planDayNumber, todayDate } from "@/lib/dates";
+import { planDayNumber, startOfWeekMonday, todayDate } from "@/lib/dates";
+import {
+  computeBadges,
+  complianceStreak,
+  hoyToca,
+  weekSessionCounts,
+  weightProgress,
+} from "@/lib/gamification";
 import { json, requireUser } from "@/lib/http";
 import { sportDef } from "@/lib/sports";
 import { getStore, storageMode } from "@/lib/store";
@@ -7,6 +14,7 @@ import {
   bpFlag,
   chartDates,
   dayNutrition,
+  loggedDateSet,
   loggingStreak,
   neverFailTwice,
   sleepAverage,
@@ -23,42 +31,34 @@ export async function GET() {
   const from = PLAN.startDate;
   const to = today > PLAN.endDate ? PLAN.endDate : today;
   const [logs, workouts, meals, settings] = await Promise.all([
-    store.listLogs(from, addDays(to, 0)),
+    store.listLogs(from, to),
     store.listWorkouts(from, to),
-    store.listMeals(today, today),
+    store.listMeals(from, to),
     store.getSettings(),
   ]);
-  const weekMeals = await store.listMeals(addDays(today, -6), today);
-  const logged = new Set(
-    logs
-      .filter(
-        (l) =>
-          l.weightLb != null ||
-          l.bpSystolic != null ||
-          l.sleepHours != null ||
-          l.steps != null ||
-          l.notes ||
-          l.mood != null,
-      )
-      .map((l) => l.date),
-  );
-  meals.forEach((m) => logged.add(m.date));
-  weekMeals.forEach((m) => logged.add(m.date));
 
+  const logged = loggedDateSet(logs, meals, workouts);
+  const todayMeals = meals.filter((m) => m.date === today);
   const todayLog = logs.find((l) => l.date === today);
-  const nutrition = dayNutrition(todayLog, meals);
+  const nutrition = dayNutrition(todayLog, todayMeals);
   const ww = weekWorkouts(workouts, today, settings.weeklySessionTarget);
   const focusDone = ww.done.filter((w) => w.sport === settings.sportFocus).length;
   const sleep = sleepAverage(logs, 7, today);
   const alcohol = weekAlcohol(logs, today);
   const latestBp = [...logs].reverse().find((l) => l.bpSystolic != null && l.bpDiastolic != null);
   const flag = bpFlag(latestBp?.bpSystolic, latestBp?.bpDiastolic);
+  const logStreak = loggingStreak(logged, today);
+  const comply = complianceStreak(logs, meals, workouts, today);
+  const progress = weightProgress(logs);
+  const weeks = weekSessionCounts(workouts, today, settings.weeklySessionTarget);
+  const weekStart = startOfWeekMonday(today);
+  const weekHasWaist = logs.some((l) => l.date >= weekStart && l.date <= today && l.waistIn != null);
 
   const dates = chartDates(today);
-  const weightByDate = new Map(logs.filter((l) => l.weightLb != null).map((l) => [l.date, l.weightLb as number]));
+  const logByDate = new Map(logs.map((l) => [l.date, l]));
   const weightSeries = dates.map((date) => ({
     date,
-    weight: weightByDate.get(date) ?? null,
+    weight: logByDate.get(date)?.weightLb ?? null,
     goal: PLAN.goalWeightLb,
     pace1: Math.round(weightProjection(date, 1) * 10) / 10,
     pace15: Math.round(weightProjection(date, 1.5) * 10) / 10,
@@ -72,6 +72,19 @@ export async function GET() {
       pulse: l.pulse ?? null,
       flag: bpFlag(l.bpSystolic, l.bpDiastolic),
     }));
+  const sleepSeries = dates.map((date) => ({
+    date,
+    sleep: logByDate.get(date)?.sleepHours ?? null,
+    target: PLAN.sleepTargetHours,
+  }));
+  const heartSeries = dates.map((date) => ({
+    date,
+    restingHr: logByDate.get(date)?.restingHr ?? null,
+    hrvMs: logByDate.get(date)?.hrvMs ?? null,
+  }));
+
+  const kcalRemaining = PLAN.calorieTarget - nutrition.calories;
+  const proteinRemaining = Math.max(0, PLAN.proteinTargetG - nutrition.proteinG);
 
   return json({
     today,
@@ -79,8 +92,9 @@ export async function GET() {
     storage: storageMode(),
     todayLog: todayLog ?? null,
     nutrition,
-    meals,
-    streak: loggingStreak(logged, today),
+    meals: todayMeals,
+    streak: logStreak,
+    complianceStreak: comply,
     neverFail: neverFailTwice(logged, today),
     sportFocus: {
       sport: settings.sportFocus,
@@ -106,5 +120,28 @@ export async function GET() {
       : null,
     weightSeries,
     bpSeries,
+    sleepSeries,
+    heartSeries,
+    weeklySessions: weeks,
+    progress,
+    hoyToca: hoyToca(today),
+    kcalRemaining,
+    proteinRemaining,
+    weekHasWaist,
+    checkin: {
+      mood: todayLog?.mood ?? null,
+      stress: todayLog?.stress ?? null,
+      hunger: todayLog?.hunger ?? null,
+      complete: todayLog?.mood != null && todayLog?.stress != null && todayLog?.hunger != null,
+    },
+    badges: computeBadges({
+      logs,
+      meals,
+      workouts,
+      today,
+      loggingStreak: logStreak,
+      complianceStreak: comply,
+      weeklyTarget: settings.weeklySessionTarget,
+    }),
   });
 }

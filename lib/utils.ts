@@ -23,6 +23,32 @@ export function num(value: unknown): number | undefined {
   return Number.isFinite(n) ? n : undefined;
 }
 
+/** Mood / stress / hunger 1–5. */
+export function scale15(value: unknown): number | undefined {
+  const n = num(value);
+  if (n == null) return undefined;
+  const r = Math.round(n);
+  return r >= 1 && r <= 5 ? r : undefined;
+}
+
+/** Accepts "22:30", "22:30:00", or an ISO datetime. */
+export function parseBedtime(value: unknown): string | undefined {
+  if (value == null || value === "") return undefined;
+  const s = String(value).trim();
+  const hm = s.match(/^(\d{1,2}):(\d{2})(?::\d{2})?$/);
+  if (hm) {
+    const h = Number(hm[1]);
+    const m = Number(hm[2]);
+    if (h >= 0 && h <= 23 && m >= 0 && m <= 59) {
+      return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+    }
+    return undefined;
+  }
+  const iso = s.match(/T(\d{2}):(\d{2})/);
+  if (iso) return `${iso[1]}:${iso[2]}`;
+  return undefined;
+}
+
 export function timingSafeEqual(a: string, b: string): boolean {
   const enc = new TextEncoder();
   const aa = enc.encode(a);

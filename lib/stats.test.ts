@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { bpFlag, loggingStreak, neverFailTwice, weightProjection } from "./stats";
+import { bpFlag, isDayLogged, loggingStreak, neverFailTwice, weightProjection } from "./stats";
 import { PLAN } from "./plan";
 
 test("blood pressure flags 140/90 and 180/120", () => {
@@ -17,6 +17,12 @@ test("streak allows a single miss but not two in a row", () => {
   assert.equal(loggingStreak(logged, today), 3);
   assert.equal(neverFailTwice(new Set(), today).ok, false);
   assert.equal(neverFailTwice(new Set(["2026-12-02"]), today).ok, true);
+});
+
+test("a day with only hunger check-in counts as logged", () => {
+  assert.equal(isDayLogged({ date: "2026-11-30", hunger: 3, updatedAt: "t" }), true);
+  assert.equal(isDayLogged({ date: "2026-11-30", updatedAt: "t" }), false);
+  assert.equal(isDayLogged(undefined, 1, 0), true);
 });
 
 test("healthy pace projection from 290 lb", () => {

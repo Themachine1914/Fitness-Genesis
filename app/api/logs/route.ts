@@ -3,7 +3,7 @@ import { json, requireUser } from "@/lib/http";
 import { mergeLogFields } from "@/lib/merge";
 import { getStore } from "@/lib/store";
 import type { DailyLog } from "@/lib/types";
-import { num } from "@/lib/utils";
+import { num, parseBedtime, scale15 } from "@/lib/utils";
 
 export async function GET(req: Request) {
   const denied = await requireUser();
@@ -36,14 +36,17 @@ export async function PUT(req: Request) {
     bpDiastolic: num(body.bpDiastolic),
     pulse: num(body.pulse),
     sleepHours: num(body.sleepHours),
+    bedtime: typeof body.bedtime === "string" ? parseBedtime(body.bedtime) : undefined,
     steps: num(body.steps),
     activeCalories: num(body.activeCalories),
     restingHr: num(body.restingHr),
+    hrvMs: num(body.hrvMs),
     alcoholDrinks: num(body.alcoholDrinks),
     caloriesManual: num(body.caloriesManual),
     proteinManualG: num(body.proteinManualG),
-    mood: num(body.mood),
-    stress: num(body.stress),
+    mood: scale15(body.mood),
+    stress: scale15(body.stress),
+    hunger: scale15(body.hunger),
     notes: typeof body.notes === "string" ? body.notes : undefined,
   };
   const store = getStore();

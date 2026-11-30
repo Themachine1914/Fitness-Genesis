@@ -9,7 +9,9 @@ const SAMPLE = `{
   "steps": 8421,
   "active_calories": 387,
   "resting_hr": 64,
+  "hrv_ms": 38,
   "sleep_hours": 6.8,
+  "bedtime": "22:40",
   "blood_pressure": {
     "systolic": 134,
     "diastolic": 86,
@@ -69,9 +71,10 @@ export function ShortcutGuide({ origin }: { origin: string }) {
             <li>Pasos (suma del día)</li>
             <li>Energía activa (kcal)</li>
             <li>Frecuencia cardíaca en reposo (promedio)</li>
-            <li>Análisis del sueño (horas dormidas)</li>
+            <li>Variabilidad de la FC / HRV (RMSSD, ms)</li>
+            <li>Análisis del sueño (horas dormidas y hora de acostarte)</li>
             <li>Peso corporal</li>
-            <li>Presión arterial sistólica y diastólica, y pulso</li>
+            <li>Presión arterial sistólica y diastólica, y pulso (mañana)</li>
             <li>Entrenamientos</li>
           </ul>
           Filtro: <em>Fecha de inicio es hoy</em>. Concede lectura a Atajos cuando iOS lo pida.

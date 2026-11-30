@@ -87,7 +87,9 @@ JSON de ingesta (los campos se pueden omitir; reenviar el mismo día actualiza):
   "steps": 8421,
   "active_calories": 387,
   "resting_hr": 64,
+  "hrv_ms": 38,
   "sleep_hours": 6.8,
+  "bedtime": "22:40",
   "blood_pressure": { "systolic": 134, "diastolic": 86, "pulse": 68 },
   "workouts": [
     {
@@ -106,12 +108,14 @@ JSON de ingesta (los campos se pueden omitir; reenviar el mismo día actualiza):
 
 La guía completa está en la app, página **Atajo**.
 
-1. Crea el atajo «Bitácora Salud» y busca muestras de Salud de **hoy** (pasos, energía activa, FC reposo, sueño, peso, presión, entrenos).
+1. Crea el atajo «Bitácora Salud» y busca muestras de Salud de **hoy** (pasos, energía activa, FC reposo, HRV, sueño + hora de acostarte, peso, presión de la mañana, entrenos).
 2. Arma el JSON de arriba.
 3. Acción *Get Contents of URL*: POST `/api/ingest` con `Authorization: Bearer …`.
 4. Automatización diaria a la hora que termines de entrenar.
 
-`GET /api/summary` incluye `sportFocus` (deporte activo + sesiones/semana) y cada workout con `sport`, distancia, ritmo, vueltas, indoor, RPE, etc., para que el coach adapte el plan.
+`GET /api/summary` incluye `sportFocus`, HRV, bedtime, hambre, presión de la mañana, rachas, medallas, `hoyToca` y cada workout con `sport`, distancia, ritmo, vueltas, indoor, RPE, etc.
+
+Aplica `supabase/migrations/003_vitals_checkin.sql` en el SQL editor si usas Postgres (idempotente; no toca la fila de `settings`).
 
 El mismo `id` de entrenamiento no duplica filas.
 
