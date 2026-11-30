@@ -1,0 +1,32 @@
+@import "tailwindcss";
+
+:root {
+  --bg: #14100c;
+  --ink: #f6eee4;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-background: var(--bg);
+  --color-foreground: var(--ink);
+  --font-sans: var(--font-figtree);
+  --font-serif: var(--font-fraunces);
+}
+
+html {
+  background: var(--bg);
+}
+
+body {
+  min-height: 100dvh;
+  background:
+    radial-gradient(1200px 500px at 20% -10%, rgba(228, 163, 90, 0.16), transparent 55%),
+    radial-gradient(800px 400px at 110% 10%, rgba(63, 143, 107, 0.12), transparent 50%),
+    var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
+}
+
+.font-serif {
+  font-family: var(--font-serif), ui-serif, Georgia, serif;
+}

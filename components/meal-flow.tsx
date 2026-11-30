@@ -1,0 +1,287 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { MEAL_TYPES, PLAN, type MealType } from "@/lib/plan";
+import { todayDate } from "@/lib/dates";
+import type { Meal, MealEstimate } from "@/lib/types";
+import { Button } from "./ui/button";
+import { Label } from "./ui/label";
+
+const DISCLAIMER =
+  "Estimación aproximada (±20–30%). No sustituye etiquetas ni un dietista. Úsala para el diario, no como cifra médica.";
+
+export function MealFlow() {
+  const [date] = useState(todayDate());
+  const [mealType, setMealType] = useState<MealType>("almuerzo");
+  const [preview, setPreview] = useState<string>("");
+  const [estimate, setEstimate] = useState<MealEstimate | null>(null);
+  const [answers, setAnswers] = useState<Record<string, string>>({});
+  const [refined, setRefined] = useState<MealEstimate | null>(null);
+  const [meals, setMeals] = useState<Meal[]>([]);
+  const [busy, setBusy] = useState("");
+  const [error, setError] = useState("");
+  const [saved, setSaved] = useState("");
+
+  useEffect(() => {
+    fetch(`/api/meals?from=${date}&to=${date}`)
+      .then((r) => r.json())
+      .then((d) => setMeals((d.meals as Meal[]) ?? []));
+  }, [date]);
+
+  async function onFile(file: File) {
+    setError("");
+    setSaved("");
+    setEstimate(null);
+    setRefined(null);
+    setAnswers({});
+    const dataUrl = await compressImage(file);
+    setPreview(dataUrl);
+    setBusy("Leyendo el plato…");
+    const res = await fetch("/api/meals/estimate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ image: dataUrl, mealType }),
+    });
+    setBusy("");
+    if (!res.ok) {
+      const d = (await res.json().catch(() => null)) as { error?: string } | null;
+      setError(d?.error || "No se pudo estimar");
+      return;
+    }
+    const d = (await res.json()) as { estimate: MealEstimate };
+    setEstimate(d.estimate);
+  }
+
+  async function refine() {
+    if (!estimate) return;
+    setBusy("Ajustando con tus respuestas…");
+    const res = await fetch("/api/meals/refine", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ estimate, answers }),
+    });
+    setBusy("");
+    if (!res.ok) {
+      setError("No se pudo ajustar");
+      return;
+    }
+    const d = (await res.json()) as { estimate: MealEstimate };
+    setRefined(d.estimate);
+  }
+
+  async function save() {
+    const meal = refined ?? estimate;
+    if (!meal) return;
+    setBusy("Guardando…");
+    const res = await fetch("/api/meals", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        date,
+        meal: { ...meal, answers, photoThumb: preview, usedAi: meal.usedAi },
+      }),
+    });
+    setBusy("");
+    if (!res.ok) {
+      setError("No se pudo guardar la comida");
+      return;
+    }
+    const d = (await res.json()) as { meal: Meal };
+    setMeals((m) => [...m, d.meal]);
+    setSaved("Comida guardada en el día.");
+    setEstimate(null);
+    setRefined(null);
+    setPreview("");
+    setAnswers({});
+  }
+
+  async function remove(id: string) {
+    await fetch(`/api/meals?id=${id}`, { method: "DELETE" });
+    setMeals((m) => m.filter((x) => x.id !== id));
+  }
+
+  const shown = refined ?? estimate;
+  const questionsReady =
+    estimate && estimate.questions.every((q) => answers[q.id]) && !refined;
+
+  const totals = meals.reduce(
+    (a, m) => {
+      a.cal += m.calories;
+      a.p += m.proteinG;
+      a.na += m.sodiumMg;
+      return a;
+    },
+    { cal: 0, p: 0, na: 0 },
+  );
+
+  return (
+    <div className="space-y-5">
+      <header>
+        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-amber-400/80">Reemplazo de MyFitnessPal</p>
+        <h1 className="font-serif mt-2 text-3xl">Foto de comida</h1>
+        <p className="mt-1 text-sm text-stone-400">{DISCLAIMER}</p>
+      </header>
+
+      <div className="rounded-3xl border border-white/8 bg-white/4 p-4">
+        <p className="text-sm text-stone-300">Hoy vs. metas</p>
+        <p className="mt-1 text-lg">
+          {Math.round(totals.cal)} / {PLAN.calorieTarget} kcal · {Math.round(totals.p)} / {PLAN.proteinTargetG} g prot
+        </p>
+        <p className="text-sm text-stone-400">
+          Sodio {Math.round(totals.na)} mg (meta {PLAN.sodiumTargetMg}, techo {PLAN.sodiumUpperMg})
+        </p>
+      </div>
+
+      <div>
+        <Label>Tipo de comida</Label>
+        <div className="mt-2 flex flex-wrap gap-2">
+          {MEAL_TYPES.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => setMealType(t.id)}
+              className={`rounded-full px-3 py-2 text-sm ${
+                mealType === t.id ? "bg-amber-400 text-stone-950" : "bg-white/8 text-stone-300"
+              }`}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <label className="flex h-36 cursor-pointer flex-col items-center justify-center rounded-3xl border border-dashed border-amber-400/40 bg-amber-400/5 text-center">
+        <span className="font-medium">Tomar o subir foto</span>
+        <span className="mt-1 text-xs text-stone-500">Cámara trasera en el teléfono</span>
+        <input
+          type="file"
+          accept="image/*"
+          capture="environment"
+          className="hidden"
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            if (file) void onFile(file);
+          }}
+        />
+      </label>
+
+      {preview ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={preview} alt="Comida" className="h-44 w-full rounded-3xl object-cover" />
+      ) : null}
+
+      {busy ? <p className="text-sm text-amber-200">{busy}</p> : null}
+      {error ? <p className="text-sm text-rose-300">{error}</p> : null}
+      {saved ? <p className="text-sm text-emerald-300">{saved}</p> : null}
+
+      {estimate && !refined ? (
+        <section className="space-y-3 rounded-3xl border border-white/8 bg-white/4 p-4">
+          <h2 className="font-medium">¿Aclaramos 2–3 cosas?</h2>
+          {!estimate.usedAi ? (
+            <p className="text-xs text-amber-200/90">
+              Modo demo: no hay clave de IA. Conecta AI_GATEWAY_API_KEY para leer de verdad la foto.
+            </p>
+          ) : null}
+          {estimate.questions.map((q) => (
+            <div key={q.id}>
+              <p className="mb-2 text-sm">{q.prompt}</p>
+              <div className="flex flex-wrap gap-2">
+                {q.options.map((o) => (
+                  <button
+                    key={o.id}
+                    type="button"
+                    onClick={() => setAnswers((a) => ({ ...a, [q.id]: o.id }))}
+                    className={`rounded-full px-3 py-2 text-sm ${
+                      answers[q.id] === o.id ? "bg-amber-400 text-stone-950" : "bg-black/30 text-stone-200"
+                    }`}
+                  >
+                    {o.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ))}
+          <Button className="w-full" disabled={!questionsReady || Boolean(busy)} onClick={refine}>
+            Recalcular
+          </Button>
+        </section>
+      ) : null}
+
+      {shown ? (
+        <section className="space-y-3 rounded-3xl border border-white/8 bg-white/4 p-4">
+          <h2 className="font-medium">{shown.description}</h2>
+          <p className="text-2xl font-serif">
+            {shown.calories} kcal · {Math.round(shown.proteinG)} g prot
+          </p>
+          <p className="text-sm text-stone-400">
+            C {Math.round(shown.carbsG)} · G {Math.round(shown.fatG)} · Na {Math.round(shown.sodiumMg)} mg
+          </p>
+          <ul className="space-y-1 text-sm">
+            {shown.items.map((item, i) => (
+              <li key={`${item.name}-${i}`} className="flex justify-between gap-3">
+                <span>
+                  {item.name}{" "}
+                  <span className="text-stone-500">({item.portion})</span>
+                </span>
+                <span className="text-stone-300">{item.calories} kcal</span>
+              </li>
+            ))}
+          </ul>
+          {shown.assumptions.length ? (
+            <ul className="list-disc space-y-1 pl-4 text-xs text-stone-500">
+              {shown.assumptions.map((a) => (
+                <li key={a}>{a}</li>
+              ))}
+            </ul>
+          ) : null}
+          {refined ? (
+            <Button className="w-full" onClick={save} disabled={Boolean(busy)}>
+              Guardar en el día
+            </Button>
+          ) : null}
+        </section>
+      ) : null}
+
+      <section>
+        <h2 className="mb-2 font-medium">Comidas de hoy</h2>
+        {meals.length === 0 ? <p className="text-sm text-stone-500">Ninguna todavía.</p> : null}
+        <ul className="space-y-2">
+          {meals.map((m) => (
+            <li key={m.id} className="flex items-center gap-3 rounded-2xl border border-white/8 bg-white/4 p-2">
+              {m.photoThumb ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={m.photoThumb} alt="" className="h-14 w-14 rounded-xl object-cover" />
+              ) : (
+                <div className="h-14 w-14 rounded-xl bg-white/5" />
+              )}
+              <div className="min-w-0 flex-1">
+                <p className="capitalize">{m.mealType}</p>
+                <p className="truncate text-xs text-stone-400">
+                  {m.calories} kcal · {Math.round(m.proteinG)} g · {m.description}
+                </p>
+              </div>
+              <button type="button" className="text-xs text-rose-300" onClick={() => remove(m.id)}>
+                Quitar
+              </button>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </div>
+  );
+}
+
+async function compressImage(file: File): Promise<string> {
+  const bitmap = await createImageBitmap(file);
+  const max = 1024;
+  const scale = Math.min(1, max / Math.max(bitmap.width, bitmap.height));
+  const w = Math.round(bitmap.width * scale);
+  const h = Math.round(bitmap.height * scale);
+  const canvas = document.createElement("canvas");
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("canvas");
+  ctx.drawImage(bitmap, 0, 0, w, h);
+  return canvas.toDataURL("image/jpeg", 0.72);
+}

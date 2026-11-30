@@ -1,0 +1,52 @@
+import { isValidDate, todayDate } from "@/lib/dates";
+import { json, requireUser } from "@/lib/http";
+import { getStore } from "@/lib/store";
+import type { Meal } from "@/lib/types";
+import { nid } from "@/lib/utils";
+
+export async function GET(req: Request) {
+  const denied = await requireUser();
+  if (denied) return denied;
+  const url = new URL(req.url);
+  const from = url.searchParams.get("from") ?? todayDate();
+  const to = url.searchParams.get("to") ?? todayDate();
+  if (!isValidDate(from) || !isValidDate(to)) return json({ error: "Fecha inválida" }, 400);
+  return json({ meals: await getStore().listMeals(from, to) });
+}
+
+export async function POST(req: Request) {
+  const denied = await requireUser();
+  if (denied) return denied;
+  const body = (await req.json().catch(() => null)) as {
+    date?: string;
+    meal?: Omit<Meal, "id" | "date" | "createdAt"> & { photoThumb?: string };
+  } | null;
+  if (!body?.meal) return json({ error: "Falta la comida" }, 400);
+  const date = isValidDate(body.date) ? body.date : todayDate();
+  const meal: Meal = {
+    id: nid("meal"),
+    date,
+    mealType: body.meal.mealType,
+    description: body.meal.description,
+    items: body.meal.items,
+    calories: body.meal.calories,
+    proteinG: body.meal.proteinG,
+    carbsG: body.meal.carbsG,
+    fatG: body.meal.fatG,
+    sodiumMg: body.meal.sodiumMg,
+    answers: body.meal.answers ?? {},
+    photoThumb: body.meal.photoThumb,
+    usedAi: Boolean(body.meal.usedAi),
+    createdAt: new Date().toISOString(),
+  };
+  return json({ meal: await getStore().addMeal(meal) });
+}
+
+export async function DELETE(req: Request) {
+  const denied = await requireUser();
+  if (denied) return denied;
+  const id = new URL(req.url).searchParams.get("id");
+  if (!id) return json({ error: "Falta id" }, 400);
+  await getStore().deleteMeal(id);
+  return json({ ok: true });
+}
