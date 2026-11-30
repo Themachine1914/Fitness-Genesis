@@ -7,6 +7,7 @@ import { todayDate } from "@/lib/dates";
 import type { Meal, MealEstimate, PlannedMeal } from "@/lib/types";
 import { Button } from "./ui/button";
 import { Label } from "./ui/label";
+import { Textarea } from "./ui/textarea";
 
 const DISCLAIMER =
   "Estimación aproximada (±20–30%). No sustituye etiquetas ni un dietista. Úsala para el diario, no como cifra médica.";
@@ -29,6 +30,7 @@ export function MealFlow() {
   const [meals, setMeals] = useState<Meal[]>([]);
   const [planned, setPlanned] = useState<PlannedMeal[]>([]);
   const [targets, setTargets] = useState({ calorieTarget: 2200, proteinTargetG: 180 });
+  const [hint, setHint] = useState("");
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const [saved, setSaved] = useState("");
@@ -51,6 +53,25 @@ export function MealFlow() {
     };
   }, [date]);
 
+  async function estimatePhoto(dataUrl: string, extraHint?: string) {
+    setBusy("Leyendo el plato…");
+    const res = await fetch("/api/meals/estimate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ image: dataUrl, mealType, hint: extraHint || hint || undefined }),
+    });
+    setBusy("");
+    if (!res.ok) {
+      const d = (await res.json().catch(() => null)) as { error?: string } | null;
+      setError(d?.error || "No se pudo leer la foto con IA");
+      setEstimate(null);
+      return;
+    }
+    const d = (await res.json()) as { estimate: MealEstimate };
+    setEstimate(d.estimate);
+    setRefined(null);
+  }
+
   async function onFile(file: File) {
     setError("");
     setSaved("");
@@ -59,20 +80,13 @@ export function MealFlow() {
     setAnswers({});
     const dataUrl = await compressImage(file);
     setPreview(dataUrl);
-    setBusy("Leyendo el plato…");
-    const res = await fetch("/api/meals/estimate", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ image: dataUrl, mealType }),
-    });
-    setBusy("");
-    if (!res.ok) {
-      const d = (await res.json().catch(() => null)) as { error?: string } | null;
-      setError(d?.error || "No se pudo estimar");
-      return;
-    }
-    const d = (await res.json()) as { estimate: MealEstimate };
-    setEstimate(d.estimate);
+    await estimatePhoto(dataUrl);
+  }
+
+  async function reestimate() {
+    if (!preview) return;
+    setError("");
+    await estimatePhoto(preview, hint);
   }
 
   async function refine() {
@@ -81,11 +95,12 @@ export function MealFlow() {
     const res = await fetch("/api/meals/refine", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ estimate, answers }),
+      body: JSON.stringify({ estimate, answers, hint: hint || undefined }),
     });
     setBusy("");
     if (!res.ok) {
-      setError("No se pudo ajustar");
+      const d = (await res.json().catch(() => null)) as { error?: string } | null;
+      setError(d?.error || "No se pudo ajustar con IA");
       return;
     }
     const d = (await res.json()) as { estimate: MealEstimate };
@@ -201,6 +216,22 @@ export function MealFlow() {
         <img src={preview} alt="Comida" className="h-44 w-full rounded-3xl object-cover" />
       ) : null}
 
+      <div>
+        <Label htmlFor="hint">Pista o corrección (opcional)</Label>
+        <Textarea
+          id="hint"
+          className="mt-2"
+          value={hint}
+          onChange={(e) => setHint(e.target.value)}
+          placeholder="Ej. son 2 guineos verdes, sin habichuelas, muslo con piel…"
+        />
+        {preview ? (
+          <Button type="button" variant="secondary" className="mt-2 w-full" size="sm" disabled={Boolean(busy)} onClick={() => void reestimate()}>
+            Volver a estimar con esta pista
+          </Button>
+        ) : null}
+      </div>
+
       {busy ? <p className="text-sm text-amber-200">{busy}</p> : null}
       {error ? <p className="text-sm text-rose-300">{error}</p> : null}
       {saved ? <p className="text-sm text-emerald-300">{saved}</p> : null}
@@ -208,11 +239,6 @@ export function MealFlow() {
       {estimate && !refined ? (
         <section className="space-y-3 rounded-3xl border border-white/8 bg-white/4 p-4">
           <h2 className="font-medium">¿Aclaramos 2–3 cosas?</h2>
-          {!estimate.usedAi ? (
-            <p className="text-xs text-amber-200/90">
-              Modo demo: no hay clave de IA. Conecta AI_GATEWAY_API_KEY para leer de verdad la foto.
-            </p>
-          ) : null}
           {estimate.questions.map((q) => (
             <div key={q.id}>
               <p className="mb-2 text-sm">{q.prompt}</p>
@@ -241,6 +267,9 @@ export function MealFlow() {
       {shown ? (
         <section className="space-y-3 rounded-3xl border border-white/8 bg-white/4 p-4">
           <h2 className="font-medium">{shown.description}</h2>
+          {shown.usedAi && shown.confidence != null ? (
+            <p className="text-xs text-stone-500">IA · confianza {Math.round(shown.confidence * 100)}%</p>
+          ) : null}
           <p className="text-2xl font-serif">
             {shown.calories} kcal · {Math.round(shown.proteinG)} g prot
           </p>
@@ -250,8 +279,9 @@ export function MealFlow() {
               {Math.round(shown.proteinG)} g
             </p>
           ) : null}
-          <p className="text-sm text-stone-400">
+          <p className={`text-sm ${shown.sodiumMg >= PLAN.sodiumTargetMg ? "text-amber-200" : "text-stone-400"}`}>
             C {Math.round(shown.carbsG)} · G {Math.round(shown.fatG)} · Na {Math.round(shown.sodiumMg)} mg
+            {shown.sodiumMg >= PLAN.sodiumTargetMg ? " · sodio alto (HTN)" : ""}
           </p>
           <ul className="space-y-1 text-sm">
             {shown.items.map((item, i) => (

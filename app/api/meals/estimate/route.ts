@@ -1,6 +1,6 @@
 import { json, requireUser } from "@/lib/http";
 import type { MealType } from "@/lib/plan";
-import { estimateFromPhoto } from "@/lib/vision";
+import { estimateFromPhoto, VisionGatewayError } from "@/lib/vision";
 
 export const maxDuration = 60;
 
@@ -21,10 +21,15 @@ export async function POST(req: Request) {
     return json({ error: "La foto es demasiado pesada. Toma otra más cerca o comprímela." }, 413);
   }
   const mealType = (TYPES.has(body.mealType ?? "") ? body.mealType : "almuerzo") as MealType;
-  const estimate = await estimateFromPhoto({
-    imageDataUrl: body.image,
-    mealType,
-    hint: body.hint,
-  });
-  return json({ estimate });
+  try {
+    const estimate = await estimateFromPhoto({
+      imageDataUrl: body.image,
+      mealType,
+      hint: body.hint,
+    });
+    return json({ estimate });
+  } catch (err) {
+    const fail = err instanceof VisionGatewayError ? err : new VisionGatewayError("No se pudo leer la foto con IA.");
+    return json({ error: fail.message, usedAi: false }, fail.status);
+  }
 }

@@ -1,27 +1,35 @@
-import { generateText, Output } from "ai";
+import { APICallError, generateText, Output } from "ai";
 import { z } from "zod";
-import { DEFAULT_QUESTIONS, mockDominicanEstimate, totalsFromItems } from "./meals";
-import type { MealType } from "./plan";
-import type { MealEstimate } from "./types";
+import { DEFAULT_QUESTIONS, totalsFromItems } from "./meals";
+import { PLAN, type MealType } from "./plan";
+import type { FoodItem, MealEstimate } from "./types";
+
+const itemSchema = z.object({
+  name: z.string().describe("Nombre del alimento en español, p. ej. arroz blanco, pollo guisado, mangú de guineo verde"),
+  portion: z.string().describe("Porción estimada, p. ej. 1.5 tazas, 1 muslo, 2 guineos"),
+  kcal: z.number().describe("Calorías de esa porción"),
+  protein_g: z.number(),
+  carbs_g: z.number(),
+  fat_g: z.number(),
+  sodium_mg: z.number().describe("Sodio en mg; salsas, cubitos y quesos suben mucho"),
+});
 
 const estimateSchema = z.object({
-  description: z.string(),
+  dish_name: z.string().describe("Nombre corto del plato, en español"),
+  items: z.array(itemSchema).min(1).max(12),
+  totals: z.object({
+    kcal: z.number(),
+    protein_g: z.number(),
+    carbs_g: z.number(),
+    fat_g: z.number(),
+    sodium_mg: z.number(),
+  }),
+  confidence: z.number().min(0).max(1).describe("0–1, qué tan seguro estás de lo que ves"),
+  notes: z
+    .array(z.string())
+    .max(8)
+    .describe("Supuestos, sodio alto, y si distinguiste guineo verde vs plátano"),
   mealTypeGuess: z.enum(["desayuno", "almuerzo", "merienda", "cena", "otro"]),
-  items: z
-    .array(
-      z.object({
-        name: z.string().describe("Nombre del alimento en español, p. ej. arroz blanco, pollo guisado"),
-        portion: z.string().describe("Porción estimada, p. ej. 1.5 tazas, 1 muslo"),
-        calories: z.number(),
-        proteinG: z.number(),
-        carbsG: z.number(),
-        fatG: z.number(),
-        sodiumMg: z.number(),
-      }),
-    )
-    .min(1)
-    .max(12),
-  assumptions: z.array(z.string()).max(6),
   questions: z
     .array(
       z.object({
@@ -34,24 +42,133 @@ const estimateSchema = z.object({
     .max(3),
 });
 
-function hasGatewayAuth() {
+const refineSchema = estimateSchema.omit({ questions: true, mealTypeGuess: true });
+
+export class VisionGatewayError extends Error {
+  status: number;
+  constructor(message: string, status = 503) {
+    super(message);
+    this.name = "VisionGatewayError";
+    this.status = status;
+  }
+}
+
+export function hasGatewayAuth() {
   return Boolean(process.env.AI_GATEWAY_API_KEY || process.env.VERCEL_OIDC_TOKEN);
 }
 
+/** Strong vision model via AI Gateway. Override with AI_MODEL. */
 export function visionModel(): string {
-  return process.env.AI_MODEL || "openai/gpt-4.1-mini";
+  return process.env.AI_MODEL || "openai/gpt-5.4";
 }
 
+const FALLBACK_MODELS = ["google/gemini-3.5-flash", "anthropic/claude-sonnet-4.6"] as const;
+
 const INSTRUCTIONS = `Eres un nutricionista práctico para Genesis, un hombre de 40 años en República Dominicana (hipertenso, ~290 lb, meta 250 lb).
-Estimas comidas a partir de una foto. Platos dominicanos son comunes: arroz, habichuelas, plátano (verde o maduro), pollo guisado, res guisada, pescado frito, mangú, los tres golpes, sancocho, locrio, moro, tostones, yuca, ensalada de aguacate, queso frito, salami, huevos, jugo de naranja, jugo de chinola, café.
+Estimas comidas a partir de una foto. Platos dominicanos son comunes: arroz, habichuelas, plátano (verde o maduro), guineo verde, pollo guisado, res guisada, pescado frito, mangú, los tres golpes, sancocho, locrio, moro, tostones, yuca, ensalada de aguacate, queso frito, salami, huevos, jugo de naranja, jugo de chinola, café.
 
 Reglas:
-- Estima ítems visibles y porciones realistas de casa/comedor, no de menú de dieta.
-- Incluye sodio (mg). Salsas, cubitos, sofrito y quesos suben sodio.
-- Si no estás seguro, asume un plato criollo típico y dilo en assumptions.
-- Las preguntas de aclaración deben ser cortas, en español, con opciones de un toque (porción, aceite/fritura, salsa o bebida).
+- Identifica lo que se VE. No inventes un plato típico si la foto muestra otra cosa.
+- Distingue guineo verde (hervido / mangú, almidón, poco dulce) de plátano maduro (amarillo, frito, más azúcar) y de plátano verde frito (tostones).
+- Porciones realistas de casa/comedor dominicano, no de menú de dieta hospitalaria. Un hombre de ~290 lb suele servirse platos grandes.
+- Incluye sodio (mg). Sofrito, cubitos, salsas, queso frito, salami y habichuelas guisadas suben sodio. Si el total supera ~${PLAN.sodiumTargetMg} mg, dilo en notes (hipertensión).
+- Si el usuario manda una pista o corrección (p. ej. "son 2 guineos verdes"), PRIORÍZALA sobre lo que parece la foto.
+- Las preguntas de aclaración deben ser cortas, en español, con opciones de un toque (porción, aceite/fritura, salsa o bebida, tipo de plátano).
 - No des consejo médico. Las calorías son aproximadas (±20–30%).
 - Responde solo con el objeto estructurado.`;
+
+function gatewayOptions() {
+  return {
+    gateway: {
+      models: [...FALLBACK_MODELS],
+      tags: ["bitacora", "foto-comida"],
+    },
+  };
+}
+
+function parseImage(dataUrl: string): { mediaType: string; data: string } {
+  const mediaMatch = dataUrl.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/);
+  return {
+    mediaType: mediaMatch?.[1] ?? "image/jpeg",
+    data: mediaMatch?.[2] ?? dataUrl,
+  };
+}
+
+export function itemsFromGateway(
+  items: z.infer<typeof itemSchema>[],
+): FoodItem[] {
+  return items.map((item) => ({
+    name: item.name,
+    portion: item.portion,
+    calories: item.kcal,
+    proteinG: item.protein_g,
+    carbsG: item.carbs_g,
+    fatG: item.fat_g,
+    sodiumMg: item.sodium_mg,
+  }));
+}
+
+export function toMealEstimate(
+  output: z.infer<typeof estimateSchema> | z.infer<typeof refineSchema>,
+  mealType: MealType,
+  questions: MealEstimate["questions"] = DEFAULT_QUESTIONS,
+): MealEstimate {
+  const items = itemsFromGateway(output.items);
+  const totals = totalsFromItems(items);
+  const notes = [...output.notes];
+  if (totals.sodiumMg >= PLAN.sodiumTargetMg && !notes.some((n) => /sodio/i.test(n))) {
+    notes.push(
+      `Sodio estimado ${totals.sodiumMg} mg (meta ${PLAN.sodiumTargetMg} mg por hipertensión).`,
+    );
+  }
+  return {
+    mealType,
+    description: output.dish_name,
+    items,
+    ...totals,
+    questions: "questions" in output && output.questions.length ? output.questions : questions,
+    assumptions: notes,
+    usedAi: true,
+    confidence: output.confidence,
+    notes,
+  };
+}
+
+function explainGatewayError(error: unknown): VisionGatewayError {
+  if (error instanceof VisionGatewayError) return error;
+  const status =
+    error instanceof APICallError
+      ? error.statusCode
+      : typeof error === "object" && error && "statusCode" in error
+        ? Number((error as { statusCode?: number }).statusCode)
+        : undefined;
+  const raw = error instanceof Error ? error.message : String(error);
+  if (status === 401 || /unauthoriz|oidc|api key|authentication/i.test(raw)) {
+    return new VisionGatewayError(
+      "El AI Gateway no autenticó. En Vercel usa OIDC del deploy; en local, AI_GATEWAY_API_KEY.",
+      401,
+    );
+  }
+  if (status === 402 || /insufficient_funds|quota_for_entity|credits/i.test(raw)) {
+    return new VisionGatewayError(
+      "Sin créditos o presupuesto en AI Gateway. Recarga créditos en el dashboard de Vercel.",
+      402,
+    );
+  }
+  if (status === 403 || /customer_verification/i.test(raw)) {
+    return new VisionGatewayError(
+      "Vercel pide un método de pago para activar créditos gratis de AI Gateway.",
+      403,
+    );
+  }
+  if (status === 429) {
+    return new VisionGatewayError("Demasiadas lecturas seguidas. Espera un momento e intenta de nuevo.", 429);
+  }
+  return new VisionGatewayError(
+    `No se pudo leer la foto con IA (${status ?? "error"}). Intenta otra toma más cerca o más luz.`,
+    status && status >= 400 && status < 600 ? status : 503,
+  );
+}
 
 export async function estimateFromPhoto(input: {
   imageDataUrl: string;
@@ -59,17 +176,20 @@ export async function estimateFromPhoto(input: {
   hint?: string;
 }): Promise<MealEstimate> {
   if (!hasGatewayAuth()) {
-    return mockDominicanEstimate(input.mealType);
+    throw new VisionGatewayError(
+      "Falta autenticación de AI Gateway (OIDC en Vercel o AI_GATEWAY_API_KEY).",
+      503,
+    );
   }
 
-  const mediaMatch = input.imageDataUrl.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/);
-  const mediaType = mediaMatch?.[1] ?? "image/jpeg";
-  const data = mediaMatch?.[2] ?? input.imageDataUrl;
+  const { mediaType, data } = parseImage(input.imageDataUrl);
+  const hint = input.hint?.trim();
 
   try {
     const { output } = await generateText({
       model: visionModel(),
       instructions: INSTRUCTIONS,
+      providerOptions: gatewayOptions(),
       output: Output.object({
         name: "MealEstimate",
         description: "Estimación nutricional de una foto de comida dominicana",
@@ -81,8 +201,9 @@ export async function estimateFromPhoto(input: {
           content: [
             {
               type: "text",
-              text: `Tipo de comida declarado: ${input.mealType}. ${input.hint ? `Nota del usuario: ${input.hint}` : ""}
-Identifica los alimentos, estima porciones y macros (kcal, proteína g, carbos g, grasa g, sodio mg) y propone 2-3 preguntas de aclaración.`,
+              text: `Tipo de comida declarado: ${input.mealType}.
+${hint ? `Pista/corrección del usuario (prioridad): ${hint}` : "Sin pista extra."}
+Identifica el plato, lista ítems con porción, kcal, proteína g, carbos g, grasa g y sodio mg. Incluye confidence 0–1 y notes. Propón 2–3 preguntas de aclaración.`,
             },
             { type: "file", mediaType, data },
           ],
@@ -90,31 +211,20 @@ Identifica los alimentos, estima porciones y macros (kcal, proteína g, carbos g
       ],
     });
 
-    if (!output) return mockDominicanEstimate(input.mealType);
-    const totals = totalsFromItems(output.items);
-    return {
-      mealType: input.mealType || output.mealTypeGuess,
-      description: output.description,
-      items: output.items,
-      ...totals,
-      questions: output.questions.length ? output.questions : DEFAULT_QUESTIONS,
-      assumptions: output.assumptions,
-      usedAi: true,
-    };
+    if (!output) {
+      throw new VisionGatewayError("El modelo no devolvió una estimación estructurada.");
+    }
+    return toMealEstimate(output, input.mealType || output.mealTypeGuess);
   } catch (error) {
     console.error("vision estimate failed", error);
-    const fallback = mockDominicanEstimate(input.mealType);
-    fallback.assumptions = [
-      "La estimación por IA falló; se usó un plato típico de demostración.",
-      ...(fallback.assumptions ?? []),
-    ];
-    return fallback;
+    throw explainGatewayError(error);
   }
 }
 
 export async function refineWithModel(
   estimate: MealEstimate,
   answers: Record<string, string>,
+  hint?: string,
 ): Promise<MealEstimate> {
   if (!hasGatewayAuth() || !estimate.usedAi) {
     const { applyClarifications } = await import("./meals");
@@ -125,35 +235,35 @@ export async function refineWithModel(
     const { output } = await generateText({
       model: visionModel(),
       instructions: INSTRUCTIONS,
+      providerOptions: gatewayOptions(),
       output: Output.object({
-        schema: estimateSchema.omit({ questions: true, mealTypeGuess: true }),
+        schema: refineSchema,
       }),
-      prompt: `Ajusta esta estimación con las respuestas del usuario.
+      prompt: `Ajusta esta estimación con las respuestas del usuario${hint ? ` y esta pista: ${hint}` : ""}.
 Estimación previa: ${JSON.stringify({
-        description: estimate.description,
+        dish_name: estimate.description,
         items: estimate.items,
-        assumptions: estimate.assumptions,
+        notes: estimate.notes ?? estimate.assumptions,
+        confidence: estimate.confidence,
       })}
 Respuestas: ${JSON.stringify(answers)}
-Recalcula ítems y macros. Mantén nombres en español.`,
+Recalcula ítems y macros. Mantén nombres en español. Distingue guineo verde vs plátano.`,
     });
     if (!output) {
       const { applyClarifications } = await import("./meals");
-      return applyClarifications(estimate, answers);
+      const local = applyClarifications(estimate, answers);
+      return {
+        ...local,
+        usedAi: true,
+        assumptions: [
+          "Ajuste local: la IA no devolvió recálculo.",
+          ...local.assumptions,
+        ],
+      };
     }
-    const totals = totalsFromItems(output.items);
-    return {
-      ...estimate,
-      description: output.description,
-      items: output.items,
-      ...totals,
-      assumptions: output.assumptions,
-      questions: estimate.questions,
-      usedAi: true,
-    };
+    return toMealEstimate(output, estimate.mealType, estimate.questions);
   } catch (error) {
     console.error("vision refine failed", error);
-    const { applyClarifications } = await import("./meals");
-    return applyClarifications(estimate, answers);
+    throw explainGatewayError(error);
   }
 }

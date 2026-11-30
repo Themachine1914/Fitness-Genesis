@@ -112,6 +112,8 @@ export type MealEstimate = {
   questions: ClarifyQuestion[];
   assumptions: string[];
   usedAi: boolean;
+  confidence?: number;
+  notes?: string[];
 };
 
 export type Meal = {

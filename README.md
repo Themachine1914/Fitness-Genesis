@@ -35,11 +35,11 @@ Abre [http://127.0.0.1:4371](http://127.0.0.1:4371). En desarrollo: contraseña 
 | `INGEST_TOKEN` | Bearer para atajos y el coach |
 | `DATABASE_URL` | Postgres (Supabase). Si falta, se usa `.data/store.json` |
 | `DATABASE_SSL` | `require` (por defecto) o `disable` |
-| `AI_GATEWAY_API_KEY` | Clave de [Vercel AI Gateway](https://vercel.com/docs/ai-gateway) para leer fotos |
-| `AI_MODEL` | Modelo con visión, p. ej. `openai/gpt-4.1-mini` |
+| `AI_GATEWAY_API_KEY` | Opcional. En Vercel basta OIDC (`VERCEL_OIDC_TOKEN`). En local, esta clave |
+| `AI_MODEL` | Modelo con visión (default `openai/gpt-5.4`; fallback Gemini 3.5 Flash / Claude Sonnet 4.6) |
 | `DATA_DIR` | Carpeta del JSON local |
 
-Sin `AI_GATEWAY_API_KEY`, Foto de comida entra en **modo demo** (plato criollo típico) para que el flujo se pueda probar.
+Foto de comida usa **AI SDK + Vercel AI Gateway**. Si el gateway falla, la app muestra un error claro (ya no un plato demo).
 
 ## Postgres / Supabase
 
@@ -51,8 +51,8 @@ Sin `AI_GATEWAY_API_KEY`, Foto de comida entra en **modo demo** (plato criollo t
 ## Despliegue en Vercel
 
 1. Crea un proyecto Next.js apuntando a este repo.
-2. Añade `APP_PASSWORD`, `AUTH_SECRET`, `INGEST_TOKEN`, `DATABASE_URL`, y opcionalmente `AI_GATEWAY_API_KEY` + `AI_MODEL`.
-3. Deploy. En Vercel, `VERCEL_OIDC_TOKEN` también autentica el AI Gateway.
+2. Añade `APP_PASSWORD`, `AUTH_SECRET`, `INGEST_TOKEN`, `DATABASE_URL`.
+3. Deploy. En Vercel, `VERCEL_OIDC_TOKEN` autentica el AI Gateway (sin clave). Opcional: `AI_GATEWAY_API_KEY` + `AI_MODEL`.
 4. Abre la URL en el iPhone (Añadir a pantalla de inicio).
 
 Si aún no hay repositorio remoto, crea uno con **Create repo** en Cursor y vuelve a conectar Vercel.
