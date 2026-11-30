@@ -106,7 +106,7 @@ export const jsonStore: HealthStore = {
   async deleteWorkout(id) {
     return enqueue(async () => {
       const data = await load();
-      data.workouts = data.workouts.filter((w) => w.id !== id);
+      data.workouts = data.workouts.filter((w) => w.id !== id && w.externalId !== id);
       await save(data);
     });
   },

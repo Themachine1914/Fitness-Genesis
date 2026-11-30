@@ -12,11 +12,19 @@ test("infers sports from Apple Health names", () => {
   assert.equal(inferSport("Basketball"), "basketball");
   assert.equal(inferSport("Brick workout"), "triathlon");
   assert.equal(inferSport("Yoga"), "other");
+  assert.equal(inferSport("Entrenamiento de fuerza tradicional"), "gym");
+  assert.equal(inferSport("Ciclismo en interiores"), "cycling");
+  assert.equal(inferSport("Correr"), "running");
+  assert.equal(inferSport("Baloncesto"), "basketball");
+  assert.equal(inferSport("Caminar"), "walking");
+  assert.equal(inferSport("Natación"), "swimming");
+  assert.equal(inferSport("HIIT"), "gym");
 });
 
 test("indoor trainer is flagged for cycling", () => {
   assert.equal(inferIndoor("Indoor Cycle", "cycling"), true);
   assert.equal(inferIndoor("Outdoor Cycle", "cycling"), undefined);
+  assert.equal(inferIndoor("Ciclismo en interiores", "cycling"), true);
 });
 
 test("sport-specific fields", () => {

@@ -209,7 +209,7 @@ export const pgStore: HealthStore = {
     return { ...w, id, externalId: key };
   },
   async deleteWorkout(id) {
-    await sql()`delete from workouts where id = ${id}`;
+    await sql()`delete from workouts where id = ${id} or external_id = ${id}`;
   },
   async listMeals(from, to) {
     const rows = await sql()`

@@ -66,13 +66,19 @@ export function defaultSettings() {
 
 const HEALTHKIT_MAP: [RegExp, SportId][] = [
   [/p[aá]del/i, "padel"],
-  [/basket/i, "basketball"],
-  [/swim|pool|open.?water/i, "swimming"],
-  [/run|jog|trail/i, "running"],
-  [/walk/i, "walking"],
-  [/cycle|cycling|bike|biking|spin|trainer|wattbike|kickr|indoor.?cycle/i, "cycling"],
-  [/triathlon|brick|duathlon|transition/i, "triathlon"],
-  [/strength|weight|gym|core|functional|hiit|cross.?fit|traditional strength/i, "gym"],
+  [/baloncesto|b[aá]squet|basket/i, "basketball"],
+  [/nataci[oó]n|nadar|swim|pool|open.?water/i, "swimming"],
+  [/correr|carrera|run|jog|trail/i, "running"],
+  [/caminar|caminata|paseo|walk/i, "walking"],
+  [
+    /ciclismo|bicicleta|\bbici\b|cycle|cycling|bike|biking|spin|trainer|wattbike|kickr|indoor.?cycle|en interiores/i,
+    "cycling",
+  ],
+  [/triatl[oó]n|triathlon|brick|duathlon|transition/i, "triathlon"],
+  [
+    /fuerza|pesas|gimnasio|gym|hiit|funcional|core|strength|weight|cross.?fit|traditional strength|entrenamiento de fuerza/i,
+    "gym",
+  ],
 ];
 
 export function isSportId(value: string | undefined | null): value is SportId {
@@ -94,8 +100,8 @@ export function inferSport(raw: string | undefined): SportId {
 
 export function inferIndoor(raw: string | undefined, sport?: SportId): boolean | undefined {
   const text = (raw ?? "").toLowerCase();
-  if (/indoor|trainer|rodillo|spin|wattbike|kickr|smart.?trainer/.test(text)) return true;
-  if (sport === "cycling" && /indoor.?cycle/.test(text)) return true;
+  if (/indoor|interior(?:es)?|trainer|rodillo|spin|wattbike|kickr|smart.?trainer/.test(text)) return true;
+  if (sport === "cycling" && /indoor.?cycle|en interiores/.test(text)) return true;
   return undefined;
 }
 
