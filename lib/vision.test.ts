@@ -1,6 +1,21 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { itemsFromGateway, toMealEstimate } from "./vision";
+import { hasGatewayAuth, itemsFromGateway, toMealEstimate } from "./vision";
+
+test("Vercel deployments count as gateway-authenticated via OIDC header", () => {
+  const prevVercel = process.env.VERCEL;
+  const prevKey = process.env.AI_GATEWAY_API_KEY;
+  const prevOidc = process.env.VERCEL_OIDC_TOKEN;
+  delete process.env.AI_GATEWAY_API_KEY;
+  delete process.env.VERCEL_OIDC_TOKEN;
+  process.env.VERCEL = "1";
+  assert.equal(hasGatewayAuth(), true);
+  delete process.env.VERCEL;
+  assert.equal(hasGatewayAuth(), false);
+  if (prevVercel != null) process.env.VERCEL = prevVercel;
+  if (prevKey != null) process.env.AI_GATEWAY_API_KEY = prevKey;
+  if (prevOidc != null) process.env.VERCEL_OIDC_TOKEN = prevOidc;
+});
 
 test("gateway schema maps kcal/protein_g onto FoodItem", () => {
   const items = itemsFromGateway([

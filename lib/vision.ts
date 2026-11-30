@@ -54,7 +54,13 @@ export class VisionGatewayError extends Error {
 }
 
 export function hasGatewayAuth() {
-  return Boolean(process.env.AI_GATEWAY_API_KEY || process.env.VERCEL_OIDC_TOKEN);
+  // Deployed functions get OIDC on x-vercel-oidc-token (not VERCEL_OIDC_TOKEN).
+  // The AI SDK reads that header; env is only for local keys / vercel env pull.
+  return Boolean(
+    process.env.AI_GATEWAY_API_KEY ||
+      process.env.VERCEL_OIDC_TOKEN ||
+      process.env.VERCEL === "1",
+  );
 }
 
 /** Strong vision model via AI Gateway. Override with AI_MODEL. */
