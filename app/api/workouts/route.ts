@@ -1,6 +1,7 @@
 import { isValidDate, todayDate } from "@/lib/dates";
 import { json, requireUser } from "@/lib/http";
 import { normalizeWorkout } from "@/lib/merge";
+import { parseDistanceKm, parseDurationMin, parseEnergyKcal, parseFlexibleDateTime, parseHeartRate } from "@/lib/parse-qty";
 import { inferSport, isSportId } from "@/lib/sports";
 import { getStore } from "@/lib/store";
 import { nid, num } from "@/lib/utils";
@@ -23,20 +24,29 @@ export async function POST(req: Request) {
     sport?: string;
     type?: string;
     title?: string;
-    durationMin?: number;
-    avgHr?: number;
+    durationMin?: number | string;
+    duration?: number | string;
+    avgHr?: number | string;
+    maxHr?: number | string;
     rpe?: number;
-    distanceKm?: number;
+    distanceKm?: number | string;
+    distance?: number | string;
     paceMinPerKm?: number;
     speedKmh?: number;
     laps?: number;
     indoor?: boolean;
     notes?: string;
+    start?: string;
+    activeKcal?: number | string;
+    kcal?: number | string;
   } | null;
   const sport = isSportId(body?.sport) ? body!.sport : inferSport(body?.type || body?.title);
   const type = (body?.type || body?.title || sport).trim();
   if (!type) return json({ error: "Falta el deporte" }, 400);
   const date = isValidDate(body?.date) ? body!.date! : todayDate();
+  const durationMin = parseDurationMin(body?.durationMin ?? body?.duration);
+  const distanceKm = parseDistanceKm(body?.distanceKm ?? body?.distance);
+  const start = parseFlexibleDateTime(body?.start);
   const workout = await getStore().upsertWorkout(
     normalizeWorkout({
       id: nid("wo"),
@@ -44,15 +54,18 @@ export async function POST(req: Request) {
       sport,
       type,
       title: body?.title,
-      durationMin: num(body?.durationMin),
-      avgHr: num(body?.avgHr),
+      durationMin,
+      avgHr: parseHeartRate(body?.avgHr) ?? num(body?.avgHr),
+      maxHr: parseHeartRate(body?.maxHr),
       rpe: num(body?.rpe),
-      distanceKm: num(body?.distanceKm),
+      distanceKm,
       paceMinPerKm: num(body?.paceMinPerKm),
       speedKmh: num(body?.speedKmh),
       laps: num(body?.laps),
       indoor: body?.indoor,
+      activeKcal: parseEnergyKcal(body?.activeKcal ?? body?.kcal),
       notes: body?.notes,
+      start: start ?? body?.start,
       source: "manual",
     }),
   );

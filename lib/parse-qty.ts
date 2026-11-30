@@ -131,6 +131,54 @@ const MONTHS: Record<string, number> = {
   december: 12,
 };
 
+function parseSpanishClock(compact: string): { h: number; m: number; s: number } | undefined {
+  const t = compact.match(/(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(a\s*\.?\s*m\.?|p\s*\.?\s*m\.?|am|pm)?/i);
+  if (!t) return undefined;
+  let h = Number(t[1]);
+  const m = Number(t[2]);
+  const s = t[3] != null ? Number(t[3]) : 0;
+  const ampm = (t[4] ?? "").toLowerCase().replace(/\s|\./g, "");
+  if (ampm === "pm" && h < 12) h += 12;
+  if (ampm === "am" && h === 12) h = 0;
+  if (h > 23 || m > 59 || s > 59) return undefined;
+  return { h, m, s };
+}
+
+/** Instant as ISO-8601 UTC. ISO, unix s/ms, or '30 nov 2026, 7:08 a. m.'. */
+export function parseFlexibleDateTime(value: unknown): string | undefined {
+  if (value instanceof Date && !Number.isNaN(value.getTime())) return value.toISOString();
+  if (typeof value === "number" && Number.isFinite(value)) {
+    const ms = value > 1e12 ? value : value > 1e9 ? value * 1000 : undefined;
+    if (ms == null) return undefined;
+    const d = new Date(ms);
+    return Number.isNaN(d.getTime()) ? undefined : d.toISOString();
+  }
+  const s = asText(value);
+  if (!s) return undefined;
+  const unix = looseNum(s);
+  if (unix != null && unix > 1e9 && !/[a-z]/i.test(s)) {
+    return parseFlexibleDateTime(unix);
+  }
+  const iso = Date.parse(s);
+  if (!Number.isNaN(iso) && /\d{4}/.test(s) && /T|-|\//.test(s) && !/[a-záéíóúñ]/i.test(s.split(",")[0] ?? s)) {
+    return new Date(iso).toISOString();
+  }
+  const day = parseFlexibleDate(s);
+  if (!day) return undefined;
+  const compact = s
+    .toLowerCase()
+    .replace(/\u00a0/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  const clock = parseSpanishClock(compact);
+  if (!clock) return undefined;
+  const hh = String(clock.h).padStart(2, "0");
+  const mm = String(clock.m).padStart(2, "0");
+  const ss = String(clock.s).padStart(2, "0");
+  const d = new Date(`${day}T${hh}:${mm}:${ss}-04:00`);
+  return Number.isNaN(d.getTime()) ? undefined : d.toISOString();
+}
+
 /** Calendar date in America/Santo_Domingo. ISO, YYYY-MM-DD, or '30 nov 2026, 5:32 a. m.'. */
 export function parseFlexibleDate(value: unknown): string | undefined {
   if (value instanceof Date && !Number.isNaN(value.getTime())) return formatInZone(value);

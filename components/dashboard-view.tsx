@@ -6,7 +6,8 @@ import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { PLAN } from "@/lib/plan";
-import { SPORTS, type SportId } from "@/lib/sports";
+import { formatWorkoutLine, SPORTS, type SportId } from "@/lib/sports";
+import type { Workout } from "@/lib/types";
 import type { Badge, HoyToca, WeightProgress } from "@/lib/gamification";
 import type { GeneratedDayPlan } from "@/lib/day-plans";
 import type { MenuSuggestion } from "@/lib/menu";
@@ -48,6 +49,7 @@ type Dashboard = {
   planned: PlannedMeal[];
   plannedTotals: { calories: number; proteinG: number };
   suggestions: MenuSuggestion[];
+  todayWorkouts: Workout[];
   workoutsWeek: { done: number; target: number; focusDone: number };
   sleep: { avg: number | null; n: number };
   alcohol: number;
@@ -160,6 +162,14 @@ export function DashboardView() {
 
       <ProgressCard progress={data.progress} />
 
+      <TodayWorkouts
+        date={data.today}
+        workouts={data.todayWorkouts ?? []}
+        weekDone={data.workoutsWeek.done}
+        weekTarget={data.workoutsWeek.target}
+        onChanged={() => void load().catch(() => undefined)}
+      />
+
       <CheckIn
         key={data.today}
         date={data.today}
@@ -203,7 +213,7 @@ export function DashboardView() {
         <Stat
           label="Sesiones sem."
           value={`${data.workoutsWeek.done}/${data.workoutsWeek.target}`}
-          hint={`${data.workoutsWeek.focusDone} de ${data.sportFocus.label}`}
+          hint={`${data.workoutsWeek.focusDone} foco · caminata cuenta`}
         />
         <Stat
           label="Sueño 7d"
@@ -420,6 +430,143 @@ export function DashboardView() {
         {data.storage === "json" ? " Datos locales (archivo)." : " Postgres conectado."}
       </p>
     </div>
+  );
+}
+
+function TodayWorkouts({
+  date,
+  workouts,
+  weekDone,
+  weekTarget,
+  onChanged,
+}: {
+  date: string;
+  workouts: Workout[];
+  weekDone: number;
+  weekTarget: number;
+  onChanged: () => void;
+}) {
+  const [dur, setDur] = useState(date === "2026-11-30" ? "26:10" : "");
+  const [km, setKm] = useState(date === "2026-11-30" ? "2.19" : "");
+  const [kcal, setKcal] = useState("");
+  const [hr, setHr] = useState("");
+  const [busy, setBusy] = useState("");
+  const [status, setStatus] = useState("");
+
+  async function saveWalk(preset?: { durationMin: string; distanceKm: string; start?: string }) {
+    setBusy(preset ? "preset" : "save");
+    setStatus("");
+    const res = await fetch("/api/workouts", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        date,
+        sport: "walking",
+        type: "Caminata al aire libre",
+        durationMin: preset?.durationMin ?? dur,
+        distanceKm: preset?.distanceKm ?? km,
+        activeKcal: kcal || undefined,
+        avgHr: hr || undefined,
+        start: preset?.start,
+      }),
+    });
+    setBusy("");
+    if (!res.ok) {
+      setStatus("No se pudo guardar la caminata");
+      return;
+    }
+    setStatus("Caminata anotada");
+    onChanged();
+  }
+
+  return (
+    <section className="rounded-3xl border border-white/8 bg-white/4 p-4">
+      <div className="flex items-end justify-between gap-2">
+        <div>
+          <p className="text-[11px] uppercase tracking-wide text-stone-500">Entrenamiento de hoy</p>
+          <h2 className="font-serif text-2xl">{workouts.length ? `${workouts.length} sesión${workouts.length === 1 ? "" : "es"}` : "Sin sesión aún"}</h2>
+        </div>
+        <p className="text-sm text-stone-400">
+          Semana {weekDone}/{weekTarget}
+        </p>
+      </div>
+      <ul className="mt-3 space-y-2">
+        {workouts.map((w) => (
+          <li key={w.id} className="rounded-2xl bg-black/25 px-3 py-2 text-sm">
+            <p className="font-medium">{formatWorkoutLine(w)}</p>
+            {w.start ? (
+              <p className="text-xs text-stone-500">
+                {new Date(w.start).toLocaleTimeString("es-DO", {
+                  hour: "2-digit",
+                  minute: "2-digit",
+                  timeZone: "America/Santo_Domingo",
+                })}
+              </p>
+            ) : null}
+          </li>
+        ))}
+      </ul>
+      <p className="mt-3 text-xs text-stone-500">Anotar caminata a mano (si el Watch no llegó). Acepta 26:10 y 2,19 km.</p>
+      <div className="mt-2 grid grid-cols-2 gap-2">
+        <input
+          className="h-11 rounded-xl border border-white/10 bg-black/25 px-3 text-sm"
+          placeholder="Duración 26:10"
+          value={dur}
+          onChange={(e) => setDur(e.target.value)}
+        />
+        <input
+          className="h-11 rounded-xl border border-white/10 bg-black/25 px-3 text-sm"
+          placeholder="km 2.19"
+          inputMode="decimal"
+          value={km}
+          onChange={(e) => setKm(e.target.value)}
+        />
+        <input
+          className="h-11 rounded-xl border border-white/10 bg-black/25 px-3 text-sm"
+          placeholder="kcal (opcional)"
+          inputMode="numeric"
+          value={kcal}
+          onChange={(e) => setKcal(e.target.value)}
+        />
+        <input
+          className="h-11 rounded-xl border border-white/10 bg-black/25 px-3 text-sm"
+          placeholder="FC prom"
+          inputMode="numeric"
+          value={hr}
+          onChange={(e) => setHr(e.target.value)}
+        />
+      </div>
+      <div className="mt-2 flex flex-col gap-2">
+        {date === "2026-11-30" ? (
+          <button
+            type="button"
+            className="h-11 rounded-xl border border-amber-400/30 bg-amber-400/10 text-sm font-medium text-amber-100"
+            disabled={Boolean(busy)}
+            onClick={() =>
+              void saveWalk({
+                durationMin: "26:10",
+                distanceKm: "2.19",
+                start: "2026-11-30T07:08:00-04:00",
+              })
+            }
+          >
+            {busy === "preset" ? "Guardando…" : "Esta mañana: 26:10 · 2.19 km"}
+          </button>
+        ) : null}
+        <button
+          type="button"
+          className="h-11 rounded-xl bg-white/10 text-sm font-medium"
+          disabled={Boolean(busy) || !dur}
+          onClick={() => void saveWalk()}
+        >
+          {busy === "save" ? "Guardando…" : "Añadir caminata"}
+        </button>
+      </div>
+      {status ? <p className="mt-2 text-sm text-emerald-300">{status}</p> : null}
+      <Link href="/registro" className="mt-3 inline-block text-sm text-amber-300">
+        Historial y otras sesiones →
+      </Link>
+    </section>
   );
 }
 

@@ -2,39 +2,31 @@
 
 import type { ReactNode } from "react";
 
-const SAMPLE = `{
+const SAMPLE_WALK = `{
   "date": "2026-11-30",
-  "weight_lb": 290,
-  "waist_in": 46.5,
   "steps": 8421,
-  "active_calories": 387,
-  "resting_hr": 64,
-  "hrv_ms": 38,
-  "sleep_hours": 6.8,
-  "bedtime": "22:40",
-  "blood_pressure": {
-    "systolic": 134,
-    "diastolic": 86,
-    "pulse": 68
-  },
+  "workout_type": "Caminata",
+  "workout_start": "2026-11-30T07:08:00-04:00",
+  "workout_end": "2026-11-30T07:34:00-04:00",
+  "workout_duration": "26:10",
+  "workout_distance": "2,19 km",
+  "workout_kcal": "180",
+  "workout_avg_hr": "118"
+}`;
+
+const SAMPLE_ARRAY = `{
+  "date": "2026-11-30",
+  "steps": 8421,
   "workouts": [
     {
-      "id": "healthkit-uuid-opcional",
-      "sport": "gym",
-      "type": "Traditional Strength Training",
-      "duration_min": 48,
+      "type": "Caminata",
+      "start": "2026-11-30T07:08:00-04:00",
+      "end": "2026-11-30T07:34:00-04:00",
+      "duration_s": 1570,
+      "distance_km": 2.19,
+      "active_kcal": 180,
       "avg_hr": 118,
-      "rpe": 7,
-      "start": "2026-11-30T05:32:00-04:00"
-    },
-    {
-      "sport": "cycling",
-      "type": "Indoor Cycle",
-      "duration_min": 40,
-      "distance_km": 18.4,
-      "speed_kmh": 27.6,
-      "avg_hr": 132,
-      "indoor": true
+      "max_hr": 142
     }
   ]
 }`;
@@ -48,7 +40,7 @@ export function ShortcutGuide({ origin }: { origin: string }) {
         <p className="text-xs font-semibold uppercase tracking-[0.2em] text-amber-400/80">Apple Watch · iPhone</p>
         <h1 className="font-serif mt-2 text-3xl">Configurar atajo</h1>
         <p className="mt-1 text-sm text-stone-400">
-          Un atajo lee Salud y envía el JSON a Bitácora. Corre cada mañana por Automatización. Incluye el deporte (`sport`) o el tipo de Apple Health (`type`) y el servidor lo clasifica.
+          El atajo <strong>Bitácora Salud</strong> corre al terminar un entrenamiento del Watch. Suma los pasos del día y manda la última sesión (tipo, inicio, duración, distancia, kcal, FC).
         </p>
       </header>
 
@@ -58,61 +50,113 @@ export function ShortcutGuide({ origin }: { origin: string }) {
         <p className="text-sm text-stone-400">
           Cabecera: <code className="text-stone-200">Authorization: Bearer TU_INGEST_TOKEN</code>
         </p>
-        <p className="text-sm text-stone-400">Si envías el mismo día otra vez, se actualiza (no duplica). Los entrenamientos con el mismo <code>id</code> se reemplazan.</p>
+        <p className="text-sm text-stone-400">
+          Si el atajo corre otra vez, no duplica: se identifica por la hora de inicio (<code>workout_start</code> / <code>start</code>).
+        </p>
+      </section>
+
+      <section className="rounded-3xl border border-amber-400/25 bg-amber-400/8 p-4 space-y-2">
+        <h2 className="font-medium">Claves que debe mandar el Watch</h2>
+        <p className="text-sm text-stone-300">
+          Lo más fácil en Atajos: un diccionario plano (no intentes serializar el objeto Entrenamiento de Salud; iOS lo manda feo).
+        </p>
+        <ul className="list-disc space-y-1 pl-5 text-sm text-stone-300">
+          <li>
+            <code>workout_type</code> — Tipo (Caminata, Caminar, Walking, Outdoor Walk…)
+          </li>
+          <li>
+            <code>workout_start</code> — Fecha de inicio (ISO o “30 nov 2026, 7:08 a. m.”)
+          </li>
+          <li>
+            <code>workout_end</code> — Fecha de finalización (opcional; sirve para calcular duración)
+          </li>
+          <li>
+            <code>workout_duration</code> — Duración (“26:10”, “1570 s”, 26.2)
+          </li>
+          <li>
+            <code>workout_distance</code> — Distancia (“2,19 km” o metros)
+          </li>
+          <li>
+            <code>workout_kcal</code> — Energía activa
+          </li>
+          <li>
+            <code>workout_avg_hr</code> — FC promedio
+          </li>
+        </ul>
+        <p className="text-sm text-stone-400">
+          Alternativa: array <code>workouts: [{`{ type, start, end, duration_min|duration_s, distance_km|distance_m, active_kcal, avg_hr, max_hr }`}]</code>
+        </p>
       </section>
 
       <ol className="space-y-4">
-        <Step n={1} title="Abrir Atajos">
-          En el iPhone, abre la app Atajos y crea un atajo nuevo. Nombre: <strong>Bitácora Salud</strong>.
+        <Step n={1} title="Abrir Atajos (iOS 27)">
+          En el iPhone, app <strong>Atajos</strong> → atajo <strong>Bitácora Salud</strong> (el que ya POSTea pasos). Vamos a añadir el entrenamiento del Watch al mismo diccionario del POST.
         </Step>
-        <Step n={2} title="Pedir permiso de Salud">
-          Añade acciones <em>Find Health Samples</em> / Buscar muestras de Salud para hoy:
+        <Step n={2} title="Buscar entrenamientos">
+          Añade <em>Buscar entrenamientos de Salud</em> / <em>Find Workouts</em>:
           <ul className="mt-2 list-disc space-y-1 pl-5 text-stone-300">
-            <li>Pasos (suma del día)</li>
-            <li>Energía activa (kcal)</li>
-            <li>Frecuencia cardíaca en reposo (promedio)</li>
-            <li>Variabilidad de la FC / HRV (RMSSD, ms)</li>
-            <li>Análisis del sueño (horas dormidas y hora de acostarte)</li>
-            <li>Peso corporal</li>
-            <li>Presión arterial sistólica y diastólica, y pulso (mañana)</li>
-            <li>Entrenamientos</li>
-          </ul>
-          Filtro: <em>Fecha de inicio es hoy</em>. Concede lectura a Atajos cuando iOS lo pida.
-        </Step>
-        <Step n={3} title="Armar el JSON">
-          Usa <em>Texto</em> o <em>Dictionary</em> + <em>Get Dictionary from Input</em> para construir exactamente esta forma. Las claves en inglés son las que espera el servidor. Campos vacíos se pueden omitir.
-        </Step>
-        <Step n={4} title="Enviar por HTTPS">
-          Acción <em>Get Contents of URL</em>:
-          <ul className="mt-2 list-disc space-y-1 pl-5 text-stone-300">
-            <li>URL: la de arriba</li>
-            <li>Método: POST</li>
-            <li>Headers: Authorization = Bearer … y Content-Type = application/json</li>
-            <li>Cuerpo: el JSON</li>
+            <li>Ordenar por: <strong>Fecha de finalización</strong>, más reciente primero</li>
+            <li>Límite: <strong>1</strong></li>
+            <li>Filtro opcional: Fecha de inicio es hoy</li>
           </ul>
         </Step>
-        <Step n={5} title="Automatización diaria">
-          En Automatización: a la hora que termines de entrenar, o al cerrar el anillo de ejercicio. Ejecutar el atajo. Puedes desactivar “Preguntar al ejecutar”.
+        <Step n={3} title="Obtener detalles de Entrenamiento">
+          Añade <em>Obtener detalles de Entrenamiento</em> sobre ese resultado (el último). Extrae:
+          <ul className="mt-2 list-disc space-y-1 pl-5 text-stone-300">
+            <li>Tipo</li>
+            <li>Fecha de inicio</li>
+            <li>Fecha de finalización</li>
+            <li>Duración</li>
+            <li>Distancia</li>
+            <li>Energía activa</li>
+            <li>Frecuencia cardíaca promedio</li>
+          </ul>
+          Cada detalle es un valor suelto (texto/número/fecha), no el objeto entero.
+        </Step>
+        <Step n={4} title="Meterlo en el diccionario del POST">
+          En el diccionario que ya usas para el cuerpo JSON, añade claves (texto) y pega las variables de los detalles:
+          <ul className="mt-2 list-disc space-y-1 pl-5 text-stone-300">
+            <li>
+              <code>workout_type</code> → Tipo
+            </li>
+            <li>
+              <code>workout_start</code> → Fecha de inicio
+            </li>
+            <li>
+              <code>workout_end</code> → Fecha de finalización
+            </li>
+            <li>
+              <code>workout_duration</code> → Duración
+            </li>
+            <li>
+              <code>workout_distance</code> → Distancia
+            </li>
+            <li>
+              <code>workout_kcal</code> → Energía activa
+            </li>
+            <li>
+              <code>workout_avg_hr</code> → FC promedio
+            </li>
+          </ul>
+          Deja <code>steps</code> y el resto como están. No pongas el entrenamiento crudo en <code>workouts</code>.
+        </Step>
+        <Step n={5} title="POST igual que ahora">
+          <em>Obtener contenido de URL</em>: POST {url}, cabecera Authorization Bearer, Content-Type application/json, cuerpo = el diccionario. Automatización: “Cuando un entrenamiento termina”.
         </Step>
       </ol>
 
       <section className="rounded-3xl border border-white/8 bg-white/4 p-4">
-        <h2 className="font-medium">Forma exacta del JSON</h2>
+        <h2 className="font-medium">Cuerpo plano (recomendado para Atajos)</h2>
         <pre className="mt-3 overflow-x-auto rounded-2xl bg-black/40 p-3 text-[11px] leading-snug text-emerald-100">
-          {SAMPLE}
+          {SAMPLE_WALK}
         </pre>
       </section>
 
-      <section className="rounded-3xl border border-white/8 bg-white/4 p-4 space-y-2">
-        <h2 className="font-medium">Probar con curl</h2>
-        <pre className="overflow-x-auto rounded-2xl bg-black/40 p-3 text-[11px] text-amber-100">{`curl -X POST ${url} \\
-  -H "Authorization: Bearer $INGEST_TOKEN" \\
-  -H "Content-Type: application/json" \\
-  -d '${SAMPLE.replaceAll("\n", "")}'`}</pre>
-        <p className="text-sm text-stone-400">
-          El coach lee un resumen con{" "}
-          <code className="text-stone-200">GET {origin}/api/summary?days=7</code> y el mismo Bearer.
-        </p>
+      <section className="rounded-3xl border border-white/8 bg-white/4 p-4">
+        <h2 className="font-medium">Cuerpo con array (si ya serializas JSON)</h2>
+        <pre className="mt-3 overflow-x-auto rounded-2xl bg-black/40 p-3 text-[11px] leading-snug text-emerald-100">
+          {SAMPLE_ARRAY}
+        </pre>
       </section>
     </div>
   );

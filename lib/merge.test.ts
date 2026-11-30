@@ -134,6 +134,73 @@ test("Spanish workout types map to sports", () => {
   }
 });
 
+test("flat Shortcut keys ingest an outdoor walk without duplicating on start", () => {
+  const payload = {
+    date: "2026-11-30",
+    steps: 8421,
+    workout_type: "Caminata",
+    workout_start: "30 nov 2026, 7:08 a. m.",
+    workout_end: "30 nov 2026, 7:34 a. m.",
+    workout_duration: "26:10",
+    workout_distance: "2,19 km",
+    workout_kcal: "180 kcal",
+    workout_avg_hr: "118 lpm",
+  };
+  const a = parseIngest(payload);
+  const b = parseIngest(payload);
+  assert.equal(a.log.steps, 8421);
+  assert.equal(a.workouts.length, 1);
+  assert.equal(a.workouts[0].sport, "walking");
+  assert.equal(a.workouts[0].durationMin, 26.17);
+  assert.equal(a.workouts[0].distanceKm, 2.19);
+  assert.equal(a.workouts[0].activeKcal, 180);
+  assert.equal(a.workouts[0].avgHr, 118);
+  assert.ok((a.workouts[0].paceMinPerKm ?? 0) > 11.8 && (a.workouts[0].paceMinPerKm ?? 0) < 12.1);
+  assert.equal(a.workouts[0].externalId, b.workouts[0].externalId);
+  assert.ok(a.workouts[0].externalId?.startsWith("hk:"));
+});
+
+test("JSON array workouts with duration_s and Spanish names", () => {
+  const { workouts } = parseIngest({
+    date: "2026-11-30",
+    workouts: [
+      {
+        type: "Outdoor Walk",
+        start: "2026-11-30T07:08:00-04:00",
+        end: "2026-11-30T07:34:10-04:00",
+        duration_s: 1570,
+        distance_m: 2190,
+        active_kcal: 180,
+        avg_hr: 118,
+        max_hr: 142,
+      },
+    ],
+  });
+  assert.equal(workouts[0].sport, "walking");
+  assert.equal(workouts[0].durationMin, 26.17);
+  assert.equal(workouts[0].distanceKm, 2.19);
+  assert.equal(workouts[0].maxHr, 142);
+  assert.equal(workouts[0].start, "2026-11-30T11:08:00.000Z");
+});
+
+test("Spanish Health detail keys on the workout object", () => {
+  const { workouts } = parseIngest({
+    workouts: {
+      Tipo: "Caminar",
+      "Fecha de inicio": "2026-11-30T07:08:00-04:00",
+      Duración: "26:10",
+      Distancia: "2,19 km",
+      "Energía activa": "180 kcal",
+      "Frecuencia cardíaca promedio": "118 lpm",
+    },
+  });
+  assert.equal(workouts[0].sport, "walking");
+  assert.equal(workouts[0].durationMin, 26.17);
+  assert.equal(workouts[0].distanceKm, 2.19);
+  assert.equal(workouts[0].avgHr, 118);
+  assert.equal(workouts[0].activeKcal, 180);
+});
+
 test("one bad workout does not drop the rest; warnings returned", () => {
   const { workouts, warnings, log } = parseIngest({
     date: "2026-11-29",

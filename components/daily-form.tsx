@@ -17,8 +17,9 @@ export function DailyForm() {
   const [date, setDate] = useState(todayDate());
   const [log, setLog] = useState<DailyLog>(empty(todayDate()));
   const [workouts, setWorkouts] = useState<Workout[]>([]);
-  const [woSport, setWoSport] = useState<SportId>("gym");
-  const [woMin, setWoMin] = useState("45");
+  const [woSport, setWoSport] = useState<SportId>("walking");
+  const [woMin, setWoMin] = useState("26:10");
+  const [woKcal, setWoKcal] = useState("");
   const [woHr, setWoHr] = useState("");
   const [woRpe, setWoRpe] = useState("");
   const [woDist, setWoDist] = useState("");
@@ -77,10 +78,11 @@ export function DailyForm() {
         date,
         sport: woSport,
         type: SPORTS.find((s) => s.id === woSport)?.label ?? woSport,
-        durationMin: Number(woMin) || undefined,
-        avgHr: Number(woHr) || undefined,
+        durationMin: woMin || undefined,
+        avgHr: woHr || undefined,
         rpe: Number(woRpe) || undefined,
-        distanceKm: Number(woDist) || undefined,
+        distanceKm: woDist || undefined,
+        activeKcal: woKcal || undefined,
         paceMinPerKm: Number(woPace) || undefined,
         speedKmh: Number(woSpeed) || undefined,
         laps: Number(woLaps) || undefined,
@@ -93,6 +95,7 @@ export function DailyForm() {
     setWoHr("");
     setWoRpe("");
     setWoDist("");
+    setWoKcal("");
     setWoPace("");
     setWoSpeed("");
     setWoLaps("");
@@ -198,11 +201,12 @@ export function DailyForm() {
           ))}
         </div>
         <div className="mt-3 grid grid-cols-2 gap-2">
-          <Input value={woMin} onChange={(e) => setWoMin(e.target.value)} placeholder="Minutos" inputMode="numeric" />
+          <Input value={woMin} onChange={(e) => setWoMin(e.target.value)} placeholder="Duración 26:10" />
           <Input value={woHr} onChange={(e) => setWoHr(e.target.value)} placeholder="FC prom" inputMode="numeric" />
           {sportHas(woSport, "distance") ? (
-            <Input value={woDist} onChange={(e) => setWoDist(e.target.value)} placeholder="km" inputMode="decimal" />
+            <Input value={woDist} onChange={(e) => setWoDist(e.target.value)} placeholder="km 2,19" inputMode="decimal" />
           ) : null}
+          <Input value={woKcal} onChange={(e) => setWoKcal(e.target.value)} placeholder="kcal activas" inputMode="numeric" />
           {sportHas(woSport, "pace") ? (
             <Input
               value={woPace}

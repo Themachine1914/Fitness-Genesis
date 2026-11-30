@@ -159,8 +159,10 @@ export const pgStore: HealthStore = {
         title: (r.title as string | null) ?? undefined,
         durationMin: n(r.duration_min as number | null),
         avgHr: n(r.avg_hr as number | null),
+        maxHr: n(r.max_hr as number | null),
         rpe: n(r.rpe as number | null),
         distanceKm: n(r.distance_km as number | null),
+        activeKcal: n(r.active_kcal as number | null),
         paceMinPerKm: n(r.pace_min_per_km as number | null),
         speedKmh: n(r.speed_kmh as number | null),
         laps: n(r.laps as number | null),
@@ -173,40 +175,80 @@ export const pgStore: HealthStore = {
     );
   },
   async upsertWorkout(workout) {
-    const key = workout.externalId || workoutKey(workout);
-    const existing = workout.externalId
-      ? await sql()`select id from workouts where external_id = ${key} limit 1`
-      : [];
-    const id = (existing[0]?.id as string | undefined) ?? workout.id;
     const w = normalizeWorkout(workout);
-    await sql()`
-      insert into workouts (
-        id, date, type, sport, title, duration_min, avg_hr, rpe, distance_km,
-        pace_min_per_km, speed_kmh, laps, indoor, notes, start_at, source, external_id
-      )
-      values (
-        ${id}, ${w.date}::date, ${w.type}, ${w.sport}, ${w.title ?? null},
-        ${w.durationMin ?? null}, ${w.avgHr ?? null}, ${w.rpe ?? null}, ${w.distanceKm ?? null},
-        ${w.paceMinPerKm ?? null}, ${w.speedKmh ?? null}, ${w.laps ?? null},
-        ${w.indoor ?? null}, ${w.notes ?? null}, ${w.start ?? null}, ${w.source}, ${key}
-      )
-      on conflict (id) do update set
-        type = excluded.type,
-        sport = excluded.sport,
-        title = excluded.title,
-        duration_min = excluded.duration_min,
-        avg_hr = excluded.avg_hr,
-        rpe = excluded.rpe,
-        distance_km = excluded.distance_km,
-        pace_min_per_km = excluded.pace_min_per_km,
-        speed_kmh = excluded.speed_kmh,
-        laps = excluded.laps,
-        indoor = excluded.indoor,
-        notes = excluded.notes,
-        start_at = excluded.start_at,
-        source = excluded.source,
-        external_id = excluded.external_id
-    `;
+    const key = workout.externalId || workoutKey(w);
+    let existing: { id: string }[] = [];
+    try {
+      existing = (await sql()`select id from workouts where external_id = ${key} limit 1`) as { id: string }[];
+      if (!existing[0] && w.start) {
+        existing = (await sql()`select id from workouts where start_at = ${w.start} limit 1`) as { id: string }[];
+      }
+    } catch {
+      existing = [];
+    }
+    const id = existing[0]?.id ?? workout.id;
+    try {
+      await sql()`
+        insert into workouts (
+          id, date, type, sport, title, duration_min, avg_hr, max_hr, rpe, distance_km,
+          pace_min_per_km, speed_kmh, laps, indoor, active_kcal, notes, start_at, source, external_id
+        )
+        values (
+          ${id}, ${w.date}::date, ${w.type}, ${w.sport}, ${w.title ?? null},
+          ${w.durationMin ?? null}, ${w.avgHr ?? null}, ${w.maxHr ?? null}, ${w.rpe ?? null}, ${w.distanceKm ?? null},
+          ${w.paceMinPerKm ?? null}, ${w.speedKmh ?? null}, ${w.laps ?? null},
+          ${w.indoor ?? null}, ${w.activeKcal ?? null}, ${w.notes ?? null}, ${w.start ?? null}, ${w.source}, ${key}
+        )
+        on conflict (id) do update set
+          type = excluded.type,
+          sport = excluded.sport,
+          title = excluded.title,
+          duration_min = excluded.duration_min,
+          avg_hr = excluded.avg_hr,
+          max_hr = excluded.max_hr,
+          rpe = excluded.rpe,
+          distance_km = excluded.distance_km,
+          pace_min_per_km = excluded.pace_min_per_km,
+          speed_kmh = excluded.speed_kmh,
+          laps = excluded.laps,
+          indoor = excluded.indoor,
+          active_kcal = excluded.active_kcal,
+          notes = excluded.notes,
+          start_at = excluded.start_at,
+          source = excluded.source,
+          external_id = excluded.external_id
+      `;
+    } catch (err) {
+      if (!isMissingColumn(err)) throw err;
+      await sql()`
+        insert into workouts (
+          id, date, type, sport, title, duration_min, avg_hr, rpe, distance_km,
+          pace_min_per_km, speed_kmh, laps, indoor, notes, start_at, source, external_id
+        )
+        values (
+          ${id}, ${w.date}::date, ${w.type}, ${w.sport}, ${w.title ?? null},
+          ${w.durationMin ?? null}, ${w.avgHr ?? null}, ${w.rpe ?? null}, ${w.distanceKm ?? null},
+          ${w.paceMinPerKm ?? null}, ${w.speedKmh ?? null}, ${w.laps ?? null},
+          ${w.indoor ?? null}, ${w.notes ?? null}, ${w.start ?? null}, ${w.source}, ${key}
+        )
+        on conflict (id) do update set
+          type = excluded.type,
+          sport = excluded.sport,
+          title = excluded.title,
+          duration_min = excluded.duration_min,
+          avg_hr = excluded.avg_hr,
+          rpe = excluded.rpe,
+          distance_km = excluded.distance_km,
+          pace_min_per_km = excluded.pace_min_per_km,
+          speed_kmh = excluded.speed_kmh,
+          laps = excluded.laps,
+          indoor = excluded.indoor,
+          notes = excluded.notes,
+          start_at = excluded.start_at,
+          source = excluded.source,
+          external_id = excluded.external_id
+      `;
+    }
     return { ...w, id, externalId: key };
   },
   async deleteWorkout(id) {

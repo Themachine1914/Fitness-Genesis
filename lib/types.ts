@@ -35,8 +35,10 @@ export type Workout = {
   title?: string;
   durationMin?: number;
   avgHr?: number;
+  maxHr?: number;
   rpe?: number;
   distanceKm?: number;
+  activeKcal?: number;
   paceMinPerKm?: number;
   speedKmh?: number;
   laps?: number;

@@ -46,7 +46,7 @@ export async function GET() {
   const todayLog = logs.find((l) => l.date === today);
   const nutrition = dayNutrition(todayLog, todayMeals);
   const ww = weekWorkouts(workouts, today, settings.weeklySessionTarget);
-  const focusDone = ww.done.filter((w) => w.sport === settings.sportFocus).length;
+  const focusDone = ww.done.filter((w) => w.sport === settings.sportFocus || w.sport === "walking").length;
   const sleep = sleepAverage(logs, 7, today);
   const alcohol = weekAlcohol(logs, today);
   const latestBp = [...logs].reverse().find((l) => l.bpSystolic != null && l.bpDiastolic != null);
@@ -128,6 +128,7 @@ export async function GET() {
     planned,
     plannedTotals,
     suggestions,
+    todayWorkouts: workouts.filter((w) => w.date === today),
     workoutsWeek: {
       done: ww.done.length,
       target: ww.target,

@@ -75,7 +75,7 @@ const HEALTHKIT_MAP: [RegExp, SportId][] = [
   [/baloncesto|b[aá]squet|basket/i, "basketball"],
   [/nataci[oó]n|nadar|swim|pool|open.?water/i, "swimming"],
   [/correr|carrera|run|jog|trail/i, "running"],
-  [/caminar|caminata|paseo|walk/i, "walking"],
+  [/caminar|caminata|paseo|walk|outdoor.?walk|hiking|senderismo/i, "walking"],
   [
     /ciclismo|bicicleta|\bbici\b|cycle|cycling|bike|biking|spin|trainer|wattbike|kickr|indoor.?cycle|en interiores/i,
     "cycling",
@@ -119,7 +119,20 @@ export function formatPace(minPerKm?: number): string | undefined {
   if (minPerKm == null || !Number.isFinite(minPerKm) || minPerKm <= 0) return undefined;
   const min = Math.floor(minPerKm);
   const sec = Math.round((minPerKm - min) * 60);
+  if (sec === 60) return `${min + 1}:00 /km`;
   return `${min}:${String(sec).padStart(2, "0")} /km`;
+}
+
+/** 26.17 min → 26:10 */
+export function formatDurationMin(min?: number): string | undefined {
+  if (min == null || !Number.isFinite(min) || min <= 0) return undefined;
+  const totalSec = Math.round(min * 60);
+  const h = Math.floor(totalSec / 3600);
+  const m = Math.floor((totalSec % 3600) / 60);
+  const s = totalSec % 60;
+  if (h > 0) return `${h}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+  if (s === 0) return `${m} min`;
+  return `${m}:${String(s).padStart(2, "0")}`;
 }
 
 export function derivedPace(distanceKm?: number, durationMin?: number): number | undefined {
@@ -142,21 +155,26 @@ export function formatWorkoutLine(w: {
   title?: string;
   durationMin?: number;
   avgHr?: number;
+  maxHr?: number;
   rpe?: number;
   distanceKm?: number;
   paceMinPerKm?: number;
   speedKmh?: number;
   laps?: number;
   indoor?: boolean;
+  activeKcal?: number;
 }): string {
   const bits = [w.title || w.type || sportDef(w.sport).short];
   if (w.indoor && w.sport === "cycling") bits.push("rodillo");
-  if (w.durationMin != null) bits.push(`${w.durationMin} min`);
+  const dur = formatDurationMin(w.durationMin);
+  if (dur) bits.push(dur);
   if (w.distanceKm != null) bits.push(`${w.distanceKm} km`);
   if (w.paceMinPerKm != null && sportHas(w.sport, "pace")) bits.push(formatPace(w.paceMinPerKm) ?? "");
   if (w.speedKmh != null && sportHas(w.sport, "speed")) bits.push(`${w.speedKmh} km/h`);
   if (w.laps != null) bits.push(`${w.laps} vueltas`);
+  if (w.activeKcal != null) bits.push(`${w.activeKcal} kcal`);
   if (w.avgHr != null) bits.push(`${w.avgHr} lpm`);
+  if (w.maxHr != null) bits.push(`máx ${w.maxHr}`);
   if (w.rpe != null) bits.push(`RPE ${w.rpe}`);
   return bits.filter(Boolean).join(" · ");
 }

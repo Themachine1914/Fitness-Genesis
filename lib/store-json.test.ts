@@ -29,3 +29,28 @@ test("json store upserts ingest payload twice without duplicating workouts", asy
   assert.equal(workouts.length, 1);
   assert.equal(workouts[0].durationMin, 44);
 });
+
+test("json store dedupes watch workouts by start time", async () => {
+  process.env.DATA_DIR = await mkdtemp(path.join(os.tmpdir(), "bitacora-"));
+  const { jsonStore } = await import("./store-json");
+  const { parseIngest } = await import("./merge");
+  const first = parseIngest({
+    workout_type: "Caminata",
+    workout_start: "2026-11-30T07:08:00-04:00",
+    workout_duration: "26:10",
+    workout_distance: "2,19 km",
+  });
+  const second = parseIngest({
+    workout_type: "Caminata",
+    workout_start: "2026-11-30T07:08:00-04:00",
+    workout_duration: "26:10",
+    workout_distance: "2.19 km",
+    workout_kcal: 190,
+  });
+  await jsonStore.upsertWorkout(first.workouts[0]);
+  await jsonStore.upsertWorkout(second.workouts[0]);
+  const rows = await jsonStore.listWorkouts("2026-11-30", "2026-11-30");
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].activeKcal, 190);
+  assert.equal(rows[0].sport, "walking");
+});

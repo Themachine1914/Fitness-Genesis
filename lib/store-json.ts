@@ -100,7 +100,12 @@ export const jsonStore: HealthStore = {
     return enqueue(async () => {
       const data = await load();
       const key = workoutKey(workout);
-      const idx = data.workouts.findIndex((w) => workoutKey(w) === key || w.id === workout.id);
+      const idx = data.workouts.findIndex(
+        (w) =>
+          workoutKey(w) === key ||
+          w.id === workout.id ||
+          Boolean(workout.start && w.start && w.start === workout.start),
+      );
       if (idx >= 0) {
         data.workouts[idx] = { ...data.workouts[idx], ...workout, id: data.workouts[idx].id };
         await save(data);
