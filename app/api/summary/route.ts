@@ -8,6 +8,9 @@ import {
   weightProgress,
 } from "@/lib/gamification";
 import { json, requireIngest } from "@/lib/http";
+import { DAY_PLAN_STYLES } from "@/lib/day-plans";
+import { dayPlanSnapshot } from "@/lib/day-plan-state";
+import { committedNutrition, suggestForDay } from "@/lib/menu";
 import { sportDef } from "@/lib/sports";
 import { getStore } from "@/lib/store";
 import {
@@ -79,11 +82,13 @@ export async function GET(req: Request) {
   const from = addDays(to, -(days - 1));
 
   const store = getStore();
-  const [logs, workouts, meals, settings] = await Promise.all([
+  const [logs, workouts, meals, settings, planned, todaySnap] = await Promise.all([
     store.listLogs(from, to),
     store.listWorkouts(from, to),
     store.listMeals(from, to),
     store.getSettings(),
+    store.listPlanned(from, to),
+    dayPlanSnapshot(to),
   ]);
 
   const mealsByDate = new Map<string, Meal[]>();
@@ -117,6 +122,11 @@ export async function GET(req: Request) {
   const todayMeals = mealsByDate.get(to) ?? [];
   const todayLog = logs.find((l) => l.date === to);
   const todayNutrition = dayNutrition(todayLog, todayMeals);
+  const todayPlanned = planned.filter((p) => p.date === to);
+  const committed = committedNutrition(todayMeals, todayPlanned);
+  const calorieTarget = todaySnap.calorieTarget;
+  const proteinTargetG = todaySnap.proteinTargetG;
+  const chosenDef = DAY_PLAN_STYLES.find((s) => s.id === todaySnap.chosenStyle);
 
   return json({
     generatedAt: new Date().toISOString(),
@@ -170,9 +180,38 @@ export async function GET(req: Request) {
       compliance: comply,
     },
     remaining: {
-      calories: PLAN.calorieTarget - todayNutrition.calories,
-      proteinG: Math.max(0, PLAN.proteinTargetG - todayNutrition.proteinG),
+      calories: calorieTarget - committed.calories,
+      proteinG: Math.max(0, proteinTargetG - committed.proteinG),
     },
+    nutritionTargets: {
+      calorieTarget,
+      defaultCalorieTarget: todaySnap.defaultCalorieTarget,
+      proteinTargetG,
+      mealSplit: todaySnap.split,
+    },
+    eaten: {
+      calories: todayNutrition.calories,
+      proteinG: todayNutrition.proteinG,
+    },
+    planned: {
+      calories: todayPlanned.reduce((s, p) => s + p.calories, 0),
+      proteinG: todayPlanned.reduce((s, p) => s + p.proteinG, 0),
+      items: todayPlanned,
+    },
+    chosenPlan: {
+      style: todaySnap.chosenStyle,
+      label: chosenDef?.label ?? null,
+      calorieTarget,
+      planned: todaySnap.plannedTotals,
+      eaten: todaySnap.eatenTotals,
+    },
+    suggestions: suggestForDay({
+      date: to,
+      eaten: todayMeals,
+      planned: todayPlanned,
+      calorieTarget,
+      proteinTarget: proteinTargetG,
+    }),
     weeklySessions: weekSessionCounts(workouts, to, settings.weeklySessionTarget),
     badges: computeBadges({
       logs,

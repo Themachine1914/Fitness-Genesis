@@ -1,10 +1,19 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
-import type { HealthStore, StoreData } from "./types";
+import { sanitizeSplit } from "./day-plans";
 import { normalizeWorkout, workoutKey } from "./merge";
 import { defaultSettings, isSportId } from "./sports";
+import type { HealthStore, MenuPref, StoreData } from "./types";
 
-const empty = (): StoreData => ({ logs: {}, workouts: [], meals: [], settings: defaultSettings() });
+const empty = (): StoreData => ({
+  logs: {},
+  workouts: [],
+  meals: [],
+  plannedMeals: [],
+  dayFood: {},
+  menuPrefs: {},
+  settings: defaultSettings(),
+});
 
 function filePath() {
   const dir = process.env.DATA_DIR || path.join(process.cwd(), ".data");
@@ -31,7 +40,17 @@ async function load(): Promise<StoreData> {
       logs: parsed.logs ?? {},
       workouts: (parsed.workouts ?? []).map(normalizeWorkout),
       meals: parsed.meals ?? [],
-      settings: parsed.settings ?? defaultSettings(),
+      plannedMeals: parsed.plannedMeals ?? [],
+      dayFood: parsed.dayFood ?? {},
+      menuPrefs: parsed.menuPrefs ?? {},
+      settings: {
+        ...defaultSettings(),
+        ...parsed.settings,
+        mealSplit: {
+          ...defaultSettings().mealSplit,
+          ...parsed.settings?.mealSplit,
+        },
+      },
     };
   } catch {
     return empty();
@@ -110,6 +129,70 @@ export const jsonStore: HealthStore = {
       await save(data);
     });
   },
+  async listPlanned(from, to) {
+    const data = await load();
+    return inRange(data.plannedMeals ?? [], from, to);
+  },
+  async addPlanned(plan) {
+    return enqueue(async () => {
+      const data = await load();
+      data.plannedMeals = data.plannedMeals ?? [];
+      data.plannedMeals.push(plan);
+      await save(data);
+      return plan;
+    });
+  },
+  async deletePlanned(id) {
+    return enqueue(async () => {
+      const data = await load();
+      data.plannedMeals = (data.plannedMeals ?? []).filter((p) => p.id !== id);
+      await save(data);
+    });
+  },
+  async replacePlannedMeals(date, mealTypes, meals) {
+    return enqueue(async () => {
+      const data = await load();
+      const keep = (data.plannedMeals ?? []).filter((p) => p.date !== date || !mealTypes.includes(p.mealType));
+      data.plannedMeals = [...keep, ...meals];
+      await save(data);
+      return meals;
+    });
+  },
+  async getDayFood(date) {
+    const data = await load();
+    return data.dayFood?.[date];
+  },
+  async upsertDayFood(row) {
+    return enqueue(async () => {
+      const data = await load();
+      data.dayFood = data.dayFood ?? {};
+      data.dayFood[row.date] = row;
+      await save(data);
+      return row;
+    });
+  },
+  async getPrefs() {
+    const data = await load();
+    return data.menuPrefs ?? {};
+  },
+  async recordPref(itemId, kind) {
+    return enqueue(async () => {
+      const data = await load();
+      data.menuPrefs = data.menuPrefs ?? {};
+      const cur: MenuPref = data.menuPrefs[itemId] ?? {
+        menuItemId: itemId,
+        picks: 0,
+        swapsIn: 0,
+        swapsOut: 0,
+      };
+      if (kind === "pick") cur.picks += 1;
+      if (kind === "swapIn") cur.swapsIn += 1;
+      if (kind === "swapOut") cur.swapsOut += 1;
+      data.menuPrefs[itemId] = cur;
+      await save(data);
+      return cur;
+    });
+  },
   async getSettings() {
     const data = await load();
     return data.settings ?? defaultSettings();
@@ -125,6 +208,15 @@ export const jsonStore: HealthStore = {
           patch.weeklySessionTarget != null && patch.weeklySessionTarget > 0
             ? Math.min(14, Math.round(patch.weeklySessionTarget))
             : current.weeklySessionTarget,
+        calorieTarget:
+          patch.calorieTarget != null && patch.calorieTarget > 800
+            ? Math.min(4000, Math.round(patch.calorieTarget))
+            : current.calorieTarget,
+        proteinTargetG:
+          patch.proteinTargetG != null && patch.proteinTargetG > 40
+            ? Math.min(300, Math.round(patch.proteinTargetG))
+            : current.proteinTargetG,
+        mealSplit: patch.mealSplit ? sanitizeSplit(patch.mealSplit) : current.mealSplit,
         updatedAt: new Date().toISOString(),
       };
       data.settings = next;

@@ -19,6 +19,27 @@ export const PLAN = {
   conditions: ["Hipertensión arterial", "Medicación diaria"],
 } as const;
 
+/** Daily food targets (editable in settings). The 12-week PLAN kcal above is the original band. */
+export const FOOD_DEFAULTS = {
+  calorieTarget: 2200,
+  proteinTargetG: 180,
+} as const;
+
+/** Percent of the day's kcal. Almuerzo is the big meal. */
+export const MEAL_SPLIT_PCT = {
+  desayuno: 25,
+  almuerzo: 40,
+  cena: 25,
+  merienda: 10,
+} as const;
+
+export type MealSplitPct = {
+  desayuno: number;
+  almuerzo: number;
+  cena: number;
+  merienda: number;
+};
+
 export const MEAL_TYPES = [
   { id: "desayuno", label: "Desayuno" },
   { id: "almuerzo", label: "Almuerzo" },

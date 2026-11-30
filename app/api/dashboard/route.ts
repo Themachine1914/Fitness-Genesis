@@ -8,6 +8,8 @@ import {
   weightProgress,
 } from "@/lib/gamification";
 import { json, requireUser } from "@/lib/http";
+import { dayPlanSnapshot } from "@/lib/day-plan-state";
+import { committedNutrition, suggestForDay } from "@/lib/menu";
 import { sportDef } from "@/lib/sports";
 import { getStore, storageMode } from "@/lib/store";
 import {
@@ -30,11 +32,13 @@ export async function GET() {
   const store = getStore();
   const from = PLAN.startDate;
   const to = today > PLAN.endDate ? PLAN.endDate : today;
-  const [logs, workouts, meals, settings] = await Promise.all([
+  const [logs, workouts, meals, settings, planned, food] = await Promise.all([
     store.listLogs(from, to),
     store.listWorkouts(from, to),
     store.listMeals(from, to),
     store.getSettings(),
+    store.listPlanned(today, today),
+    dayPlanSnapshot(today),
   ]);
 
   const logged = loggedDateSet(logs, meals, workouts);
@@ -83,8 +87,22 @@ export async function GET() {
     hrvMs: logByDate.get(date)?.hrvMs ?? null,
   }));
 
-  const kcalRemaining = PLAN.calorieTarget - nutrition.calories;
-  const proteinRemaining = Math.max(0, PLAN.proteinTargetG - nutrition.proteinG);
+  const calorieTarget = food.calorieTarget;
+  const proteinTargetG = food.proteinTargetG;
+  const committed = committedNutrition(todayMeals, planned);
+  const kcalRemaining = calorieTarget - committed.calories;
+  const proteinRemaining = Math.max(0, proteinTargetG - committed.proteinG);
+  const suggestions = suggestForDay({
+    date: today,
+    eaten: todayMeals,
+    planned,
+    calorieTarget,
+    proteinTarget: proteinTargetG,
+  });
+  const plannedTotals = planned.reduce(
+    (a, p) => ({ calories: a.calories + p.calories, proteinG: a.proteinG + p.proteinG }),
+    { calories: 0, proteinG: 0 },
+  );
 
   return json({
     today,
@@ -100,7 +118,16 @@ export async function GET() {
       sport: settings.sportFocus,
       label: sportDef(settings.sportFocus).label,
       weeklySessionTarget: settings.weeklySessionTarget,
+      calorieTarget,
+      proteinTargetG,
+      defaultCalorieTarget: food.defaultCalorieTarget,
+      mealSplit: food.split,
     },
+    chosenStyle: food.chosenStyle,
+    generatedPlans: food.generated,
+    planned,
+    plannedTotals,
+    suggestions,
     workoutsWeek: {
       done: ww.done.length,
       target: ww.target,

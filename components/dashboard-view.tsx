@@ -8,6 +8,10 @@ import { useRouter } from "next/navigation";
 import { PLAN } from "@/lib/plan";
 import { SPORTS, type SportId } from "@/lib/sports";
 import type { Badge, HoyToca, WeightProgress } from "@/lib/gamification";
+import type { GeneratedDayPlan } from "@/lib/day-plans";
+import type { MenuSuggestion } from "@/lib/menu";
+import type { MealSplitPct } from "@/lib/plan";
+import type { PlannedMeal } from "@/lib/types";
 import { CheckIn } from "./check-in";
 
 const WeightChart = dynamic(() => import("./charts").then((m) => m.WeightChart), { ssr: false });
@@ -30,7 +34,20 @@ type Dashboard = {
   streak: number;
   complianceStreak: number;
   neverFail: { ok: boolean; missedYesterday: boolean };
-  sportFocus: { sport: SportId; label: string; weeklySessionTarget: number };
+  sportFocus: {
+    sport: SportId;
+    label: string;
+    weeklySessionTarget: number;
+    calorieTarget: number;
+    proteinTargetG: number;
+    defaultCalorieTarget: number;
+    mealSplit: MealSplitPct;
+  };
+  chosenStyle: string | null;
+  generatedPlans: GeneratedDayPlan[];
+  planned: PlannedMeal[];
+  plannedTotals: { calories: number; proteinG: number };
+  suggestions: MenuSuggestion[];
   workoutsWeek: { done: number; target: number; focusDone: number };
   sleep: { avg: number | null; n: number };
   alcohol: number;
@@ -91,12 +108,18 @@ export function DashboardView() {
     };
   }, [router]);
 
-  async function changeFocus(sport: SportId, weeklySessionTarget?: number) {
+  async function changeFocus(
+    sport: SportId,
+    weeklySessionTarget?: number,
+    calorieTarget?: number,
+    proteinTargetG?: number,
+    mealSplit?: MealSplitPct,
+  ) {
     setSavingFocus(true);
     const res = await fetch("/api/settings", {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ sportFocus: sport, weeklySessionTarget }),
+      body: JSON.stringify({ sportFocus: sport, weeklySessionTarget, calorieTarget, proteinTargetG, mealSplit }),
     });
     setSavingFocus(false);
     if (!res.ok) return;
@@ -116,16 +139,23 @@ export function DashboardView() {
         </p>
         <h1 className="font-serif mt-2 text-[2rem] leading-tight">Hola, Genesis</h1>
         <p className="mt-1 text-sm text-stone-400">
-          {PLAN.startWeightLb} → {PLAN.goalWeightLb} lb · {PLAN.calorieTarget} kcal · {PLAN.proteinTargetG} g proteína
+          {PLAN.startWeightLb} → {PLAN.goalWeightLb} lb · {data.sportFocus.calorieTarget} kcal ·{" "}
+          {data.sportFocus.proteinTargetG} g proteína
         </p>
       </header>
 
       <HoyTocaCard
         plan={data.hoyToca}
         protein={data.nutrition.proteinG}
+        proteinTarget={data.sportFocus.proteinTargetG}
         proteinLeft={data.proteinRemaining}
         kcal={data.nutrition.calories}
+        calorieTarget={data.sportFocus.calorieTarget}
         kcalLeft={data.kcalRemaining}
+        plannedKcal={data.plannedTotals.calories}
+        suggestions={data.suggestions}
+        chosenStyle={data.chosenStyle}
+        planLabel={data.generatedPlans.find((p) => p.id === data.chosenStyle)?.label}
       />
 
       <ProgressCard progress={data.progress} />
@@ -202,8 +232,12 @@ export function DashboardView() {
       </Card>
 
       <Card title="Hoy vs. metas">
-        <Meter label="Calorías" value={data.nutrition.calories} target={PLAN.calorieTarget} unit="kcal" />
-        <Meter label="Proteína" value={data.nutrition.proteinG} target={PLAN.proteinTargetG} unit="g" />
+        <p className="text-xs text-stone-500">
+          Planificado ~{Math.round(data.plannedTotals.calories)} kcal · comido (foto) {Math.round(data.nutrition.calories)}{" "}
+          kcal · meta {data.sportFocus.calorieTarget}.
+        </p>
+        <Meter label="Calorías (foto)" value={data.nutrition.calories} target={data.sportFocus.calorieTarget} unit="kcal" />
+        <Meter label="Proteína (foto)" value={data.nutrition.proteinG} target={data.sportFocus.proteinTargetG} unit="g" />
         <Meter
           label="Sodio"
           value={data.nutrition.sodiumMg}
@@ -220,16 +254,16 @@ export function DashboardView() {
         ) : null}
         <div className="flex gap-2 pt-1">
           <Link
-            href="/comida"
+            href="/menu"
             className="flex h-9 flex-1 items-center justify-center rounded-xl bg-amber-400 text-sm font-semibold text-stone-950"
           >
-            Foto de comida
+            Qué comer
           </Link>
           <Link
-            href="/registro"
+            href="/comida"
             className="flex h-9 flex-1 items-center justify-center rounded-xl border border-white/10 bg-white/8 text-sm font-semibold text-stone-100"
           >
-            Registrar día
+            Foto
           </Link>
         </div>
         {data.meals.length ? (
@@ -288,6 +322,64 @@ export function DashboardView() {
             }}
           />
         </label>
+        <div className="flex flex-wrap gap-3 text-sm text-stone-300">
+          <label className="flex items-center gap-2">
+            kcal/día
+            <input
+              className="h-10 w-20 rounded-xl border border-white/10 bg-black/25 px-2 text-center"
+              inputMode="numeric"
+              defaultValue={data.sportFocus.calorieTarget}
+              key={`kcal-${data.sportFocus.calorieTarget}`}
+              onBlur={(e) => {
+                const n = Number(e.target.value);
+                if (n > 800) void changeFocus(data.sportFocus.sport, undefined, n);
+              }}
+            />
+          </label>
+          <label className="flex items-center gap-2">
+            prot g
+            <input
+              className="h-10 w-16 rounded-xl border border-white/10 bg-black/25 px-2 text-center"
+              inputMode="numeric"
+              defaultValue={data.sportFocus.proteinTargetG}
+              key={`p-${data.sportFocus.proteinTargetG}`}
+              onBlur={(e) => {
+                const n = Number(e.target.value);
+                if (n > 40) void changeFocus(data.sportFocus.sport, undefined, undefined, n);
+              }}
+            />
+          </label>
+        </div>
+        <p className="text-xs text-stone-500">Reparto del día (%). El almuerzo es el más grande.</p>
+        <div className="grid grid-cols-4 gap-2 text-center text-xs text-stone-300">
+          {(
+            [
+              ["desayuno", "Des."],
+              ["almuerzo", "Alm."],
+              ["cena", "Cena"],
+              ["merienda", "Mer."],
+            ] as const
+          ).map(([key, label]) => (
+            <label key={key} className="space-y-1">
+              {label}
+              <input
+                className="h-10 w-full rounded-xl border border-white/10 bg-black/25 text-center"
+                inputMode="numeric"
+                defaultValue={(data.sportFocus.mealSplit ?? { desayuno: 25, almuerzo: 40, cena: 25, merienda: 10 })[key]}
+                key={`${key}-${(data.sportFocus.mealSplit ?? { desayuno: 25, almuerzo: 40, cena: 25, merienda: 10 })[key]}`}
+                onBlur={(e) => {
+                  const n = Number(e.target.value);
+                  if (n >= 5) {
+                    void changeFocus(data.sportFocus.sport, undefined, undefined, undefined, {
+                      ...data.sportFocus.mealSplit,
+                      [key]: n,
+                    });
+                  }
+                }}
+              />
+            </label>
+          ))}
+        </div>
       </Card>
 
       <Card title="Peso vs. meta y ritmo saludable">
@@ -334,15 +426,27 @@ export function DashboardView() {
 function HoyTocaCard({
   plan,
   protein,
+  proteinTarget,
   proteinLeft,
   kcal,
+  calorieTarget,
   kcalLeft,
+  plannedKcal,
+  suggestions,
+  chosenStyle,
+  planLabel,
 }: {
   plan: HoyToca;
   protein: number;
+  proteinTarget: number;
   proteinLeft: number;
   kcal: number;
+  calorieTarget: number;
   kcalLeft: number;
+  plannedKcal: number;
+  suggestions: MenuSuggestion[];
+  chosenStyle: string | null;
+  planLabel?: string;
 }) {
   const emoji = plan.kind === "gym" ? "🏋️" : plan.kind === "walk" ? "🚶" : "🌙";
   return (
@@ -358,19 +462,49 @@ function HoyTocaCard({
       <div className="mt-4 grid grid-cols-2 gap-3">
         <div className="rounded-2xl bg-black/25 p-3">
           <p className="text-[11px] uppercase tracking-wide text-stone-500">Proteína</p>
-          <p className="font-serif text-xl">{Math.round(protein)} / {PLAN.proteinTargetG} g</p>
+          <p className="font-serif text-xl">{Math.round(protein)} / {proteinTarget} g</p>
           <p className="text-xs text-stone-400">
             {proteinLeft > 0 ? `Faltan ${Math.round(proteinLeft)} g` : "Meta cubierta"}
           </p>
         </div>
         <div className="rounded-2xl bg-black/25 p-3">
           <p className="text-[11px] uppercase tracking-wide text-stone-500">kcal</p>
-          <p className="font-serif text-xl">{Math.round(kcal)} / {PLAN.calorieTarget}</p>
+          <p className="font-serif text-xl">{Math.round(kcal)} / {calorieTarget}</p>
           <p className="text-xs text-stone-400">
-            {kcalLeft >= 0 ? `Quedan ${Math.round(kcalLeft)}` : `${Math.round(-kcalLeft)} de más`}
+            Plan ~{Math.round(plannedKcal)} ·{" "}
+            {kcalLeft >= 0 ? `quedan ${Math.round(kcalLeft)}` : `${Math.round(-kcalLeft)} de más`}
           </p>
         </div>
       </div>
+      {planLabel ? (
+        <p className="mt-3 text-sm text-amber-100/90">
+          Comida de hoy: {planLabel}
+          {chosenStyle ? "." : ""}
+        </p>
+      ) : null}
+      {suggestions.length ? (
+        <div className="mt-4 rounded-2xl bg-black/20 p-3">
+          <p className="text-[11px] uppercase tracking-wide text-amber-200/80">Sugerencia de comida</p>
+          <ul className="mt-2 space-y-1.5 text-sm">
+            {suggestions.map((s) => (
+              <li key={s.group}>
+                <span className="text-stone-500">{s.label}: </span>
+                {s.item.name}{" "}
+                <span className="text-stone-500">
+                  (~{s.item.calories} kcal · {Math.round(s.item.proteinG)} g)
+                </span>
+              </li>
+            ))}
+          </ul>
+          <Link href="/menu" className="mt-2 inline-block text-sm text-amber-300">
+            Ver menú y elegir →
+          </Link>
+        </div>
+      ) : (
+        <Link href="/menu" className="mt-3 inline-block text-sm text-amber-300">
+          Qué comer y beber →
+        </Link>
+      )}
     </section>
   );
 }

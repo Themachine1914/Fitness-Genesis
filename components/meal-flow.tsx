@@ -1,31 +1,54 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { MEAL_TYPES, PLAN, type MealType } from "@/lib/plan";
 import { todayDate } from "@/lib/dates";
-import type { Meal, MealEstimate } from "@/lib/types";
+import type { Meal, MealEstimate, PlannedMeal } from "@/lib/types";
 import { Button } from "./ui/button";
 import { Label } from "./ui/label";
 
 const DISCLAIMER =
   "Estimación aproximada (±20–30%). No sustituye etiquetas ni un dietista. Úsala para el diario, no como cifra médica.";
 
+function isMealType(value: string | null): value is MealType {
+  return Boolean(value && MEAL_TYPES.some((t) => t.id === value));
+}
+
 export function MealFlow() {
+  const params = useSearchParams();
   const [date] = useState(todayDate());
-  const [mealType, setMealType] = useState<MealType>("almuerzo");
+  const [mealType, setMealType] = useState<MealType>(() => {
+    const raw = params.get("tipo");
+    return isMealType(raw) ? raw : "almuerzo";
+  });
   const [preview, setPreview] = useState<string>("");
   const [estimate, setEstimate] = useState<MealEstimate | null>(null);
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [refined, setRefined] = useState<MealEstimate | null>(null);
   const [meals, setMeals] = useState<Meal[]>([]);
+  const [planned, setPlanned] = useState<PlannedMeal[]>([]);
+  const [targets, setTargets] = useState({ calorieTarget: 2200, proteinTargetG: 180 });
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const [saved, setSaved] = useState("");
 
   useEffect(() => {
-    fetch(`/api/meals?from=${date}&to=${date}`)
+    let cancelled = false;
+    fetch(`/api/day-plan?date=${date}`)
       .then((r) => r.json())
-      .then((d) => setMeals((d.meals as Meal[]) ?? []));
+      .then((d) => {
+        if (cancelled || d?.error) return;
+        setMeals((d.meals as Meal[]) ?? []);
+        setPlanned((d.planned as PlannedMeal[]) ?? []);
+        setTargets({
+          calorieTarget: d.calorieTarget ?? 2200,
+          proteinTargetG: d.proteinTargetG ?? 180,
+        });
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [date]);
 
   async function onFile(file: File) {
@@ -103,6 +126,7 @@ export function MealFlow() {
   const shown = refined ?? estimate;
   const questionsReady =
     estimate && estimate.questions.every((q) => answers[q.id]) && !refined;
+  const plannedMeal = planned.find((p) => p.mealType === mealType);
 
   const totals = meals.reduce(
     (a, m) => {
@@ -125,11 +149,18 @@ export function MealFlow() {
       <div className="rounded-3xl border border-white/8 bg-white/4 p-4">
         <p className="text-sm text-stone-300">Hoy vs. metas</p>
         <p className="mt-1 text-lg">
-          {Math.round(totals.cal)} / {PLAN.calorieTarget} kcal · {Math.round(totals.p)} / {PLAN.proteinTargetG} g prot
+          {Math.round(totals.cal)} / {targets.calorieTarget} kcal · {Math.round(totals.p)} / {targets.proteinTargetG} g
+          prot
         </p>
         <p className="text-sm text-stone-400">
           Sodio {Math.round(totals.na)} mg (meta {PLAN.sodiumTargetMg}, techo {PLAN.sodiumUpperMg})
         </p>
+        {plannedMeal ? (
+          <p className="mt-2 text-sm text-amber-100/90">
+            Plan de {plannedMeal.mealType}: {plannedMeal.name} (~{plannedMeal.calories} kcal ·{" "}
+            {Math.round(plannedMeal.proteinG)} g). La foto confirma lo real.
+          </p>
+        ) : null}
       </div>
 
       <div>
@@ -213,6 +244,12 @@ export function MealFlow() {
           <p className="text-2xl font-serif">
             {shown.calories} kcal · {Math.round(shown.proteinG)} g prot
           </p>
+          {plannedMeal ? (
+            <p className="text-sm text-stone-400">
+              Plan {plannedMeal.calories} kcal · {Math.round(plannedMeal.proteinG)} g vs foto {shown.calories} kcal ·{" "}
+              {Math.round(shown.proteinG)} g
+            </p>
+          ) : null}
           <p className="text-sm text-stone-400">
             C {Math.round(shown.carbsG)} · G {Math.round(shown.fatG)} · Na {Math.round(shown.sodiumMg)} mg
           </p>

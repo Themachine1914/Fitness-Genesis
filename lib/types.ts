@@ -1,4 +1,4 @@
-import type { MealType } from "./plan";
+import type { MealSplitPct, MealType } from "./plan";
 import type { SportId } from "./sports";
 
 export type LogSource = "manual" | "apple_health" | "merged";
@@ -50,7 +50,24 @@ export type Workout = {
 export type AppSettings = {
   sportFocus: SportId;
   weeklySessionTarget: number;
+  calorieTarget: number;
+  proteinTargetG: number;
+  mealSplit: MealSplitPct;
   updatedAt: string;
+};
+
+export type DayFood = {
+  date: string;
+  calorieTarget: number;
+  chosenStyle: string | null;
+  updatedAt: string;
+};
+
+export type MenuPref = {
+  menuItemId: string;
+  picks: number;
+  swapsIn: number;
+  swapsOut: number;
 };
 
 export type FoodItem = {
@@ -100,10 +117,28 @@ export type Meal = {
   createdAt: string;
 };
 
+export type PlannedMeal = {
+  id: string;
+  date: string;
+  mealType: MealType;
+  menuItemId: string;
+  name: string;
+  portion: string;
+  calories: number;
+  proteinG: number;
+  scale?: number;
+  lowSodium?: boolean;
+  dayStyle?: string;
+  createdAt: string;
+};
+
 export type StoreData = {
   logs: Record<string, DailyLog>;
   workouts: Workout[];
   meals: Meal[];
+  plannedMeals?: PlannedMeal[];
+  dayFood?: Record<string, DayFood>;
+  menuPrefs?: Record<string, MenuPref>;
   settings?: AppSettings;
 };
 
@@ -172,6 +207,18 @@ export type HealthStore = {
   listMeals: (from: string, to: string) => Promise<Meal[]>;
   addMeal: (meal: Meal) => Promise<Meal>;
   deleteMeal: (id: string) => Promise<void>;
+  listPlanned: (from: string, to: string) => Promise<PlannedMeal[]>;
+  addPlanned: (plan: PlannedMeal) => Promise<PlannedMeal>;
+  deletePlanned: (id: string) => Promise<void>;
+  replacePlannedMeals: (date: string, mealTypes: MealType[], meals: PlannedMeal[]) => Promise<PlannedMeal[]>;
+  getDayFood: (date: string) => Promise<DayFood | undefined>;
+  upsertDayFood: (row: DayFood) => Promise<DayFood>;
+  getPrefs: () => Promise<Record<string, MenuPref>>;
+  recordPref: (itemId: string, kind: "pick" | "swapIn" | "swapOut") => Promise<MenuPref>;
   getSettings: () => Promise<AppSettings>;
-  updateSettings: (patch: Partial<Pick<AppSettings, "sportFocus" | "weeklySessionTarget">>) => Promise<AppSettings>;
+  updateSettings: (
+    patch: Partial<
+      Pick<AppSettings, "sportFocus" | "weeklySessionTarget" | "calorieTarget" | "proteinTargetG" | "mealSplit">
+    >,
+  ) => Promise<AppSettings>;
 };

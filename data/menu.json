@@ -1,0 +1,489 @@
+{
+  "notes": {
+    "general": "kcal y proteína aproximados (±15–25%). Porción a ojo: palma = proteína, puño = arroz/víveres, plato de ensalada sin límite. Baja sal: sin cubito, sin sazón completa; limón, ajo, orégano y pimienta. Compras en Nacional. Cocina en casa lun y jue.",
+    "alcohol": "Límite sugerido: máximo 2 tragos. Nada domingo, martes ni jueves por la noche (recupera presión y sueño). Evita mixers dulces (refresco, jugo, malta, rum punch). Soda y limón. Valores aproximados publicados."
+  },
+  "items": [
+    {
+      "id": "des-huevos-viveres",
+      "group": "desayuno",
+      "name": "Huevos con víveres (porción)",
+      "portion": "2 huevos + 1 puño de yuca o plátano (no frito). Palma de proteína, puño de carbo.",
+      "calories": 380,
+      "proteinG": 18,
+      "lowSodium": true,
+      "homeCook": true,
+      "notes": "Sin sal extra. Café negro al lado."
+    },
+    {
+      "id": "des-avena",
+      "group": "desayuno",
+      "name": "Avena con leche descremada",
+      "portion": "1 taza cocida (un puño y medio) + canela. Sin azúcar; stevia si hace falta.",
+      "calories": 280,
+      "proteinG": 12,
+      "lowSodium": true,
+      "homeCook": true
+    },
+    {
+      "id": "des-yogurt-griego",
+      "group": "desayuno",
+      "name": "Yogurt griego + fruta",
+      "portion": "1 vaso de griego natural (Nacional) + 1 palma de papaya o ½ guineo.",
+      "calories": 220,
+      "proteinG": 18,
+      "lowSodium": true
+    },
+    {
+      "id": "des-claras-aguacate",
+      "group": "desayuno",
+      "name": "Tortilla de claras y aguacate",
+      "portion": "3 claras + 1 yema + ¼ aguacate (tamaño de pulgar) + tomate.",
+      "calories": 250,
+      "proteinG": 20,
+      "lowSodium": true,
+      "homeCook": true
+    },
+    {
+      "id": "des-atun-pan",
+      "group": "desayuno",
+      "name": "Atún al agua con pan integral",
+      "portion": "1 lata al agua (escurrida) + 1 rebanada integral + pepino.",
+      "calories": 280,
+      "proteinG": 24,
+      "lowSodium": false,
+      "notes": "Enjuaga el atún para bajar sodio."
+    },
+    {
+      "id": "des-huevos-queso",
+      "group": "desayuno",
+      "name": "Huevos revueltos y queso bajo en grasa",
+      "portion": "2 huevos + 1 dedo de queso + café negro. No mantequilla.",
+      "calories": 320,
+      "proteinG": 22,
+      "lowSodium": false,
+      "homeCook": true
+    },
+    {
+      "id": "des-batida-proteina",
+      "group": "desayuno",
+      "name": "Batida de proteína + banana",
+      "portion": "1 scoop en agua + ½ guineo. Si vas al gym temprano.",
+      "calories": 250,
+      "proteinG": 26,
+      "lowSodium": true
+    },
+
+    {
+      "id": "alm-pollo-arroz-habichuelas",
+      "group": "almuerzo",
+      "name": "Pollo guisado + arroz + habichuelas + ensalada",
+      "portion": "Pechuga palma de la mano + 1 taza arroz (puño) + ½ taza habichuelas + plato lleno de ensalada.",
+      "calories": 580,
+      "proteinG": 42,
+      "lowSodium": false,
+      "homeCook": true,
+      "notes": "Guiso con ajo y orégano, sin cubito. Almuerzo más grande del día."
+    },
+    {
+      "id": "alm-pescado-plancha",
+      "group": "almuerzo",
+      "name": "Pescado a la plancha + ensalada + yuca",
+      "portion": "Filete palma (tilapia/chillo) + ensalada sin límite + 1 puño de yuca hervida.",
+      "calories": 450,
+      "proteinG": 38,
+      "lowSodium": true,
+      "homeCook": true
+    },
+    {
+      "id": "alm-moro-controlado",
+      "group": "almuerzo",
+      "name": "Moro (porción controlada) + pechuga",
+      "portion": "1 taza moro (no torres) + pechuga palma + ensalada grande. Sin tostones extra.",
+      "calories": 620,
+      "proteinG": 40,
+      "lowSodium": false,
+      "homeCook": true
+    },
+    {
+      "id": "alm-sancocho-porcion",
+      "group": "almuerzo",
+      "name": "Sancocho (porción)",
+      "portion": "1 plato hondo: más caldo y carne, menos vianda. Quita el pollo frito de arriba.",
+      "calories": 520,
+      "proteinG": 32,
+      "lowSodium": false,
+      "homeCook": true,
+      "notes": "Aprox. Un plato, no dos. Hipertensión: poco sazón."
+    },
+    {
+      "id": "alm-pollo-asado-nacional",
+      "group": "almuerzo",
+      "name": "Pollo asado Nacional (sin piel)",
+      "portion": "Pechuga o muslo sin piel (palma) + ensalada bolsa + ½ taza arroz.",
+      "calories": 480,
+      "proteinG": 40,
+      "lowSodium": false
+    },
+    {
+      "id": "alm-atun-ensalada",
+      "group": "almuerzo",
+      "name": "Atún al agua + ensalada + aguacate",
+      "portion": "1 lata escurrida + plato de lechuga/tomate + ¼ aguacate + 1 tostón máximo.",
+      "calories": 420,
+      "proteinG": 35,
+      "lowSodium": false
+    },
+    {
+      "id": "alm-res-magra",
+      "group": "almuerzo",
+      "name": "Carne magra guisada + ensalada",
+      "portion": "Res palma (sin grasa) + ½ taza arroz + ensalada. Lun/jue en casa.",
+      "calories": 560,
+      "proteinG": 38,
+      "lowSodium": false,
+      "homeCook": true
+    },
+    {
+      "id": "alm-ensalada-pollo-yogurt",
+      "group": "almuerzo",
+      "name": "Ensalada de pollo (yogurt, no mayo)",
+      "portion": "Pechuga desmenuzada palma + yogurt griego + apio/pepino + 2 tostadas integrales.",
+      "calories": 430,
+      "proteinG": 36,
+      "lowSodium": true,
+      "homeCook": true
+    },
+
+    {
+      "id": "cen-pescado-horno",
+      "group": "cena",
+      "name": "Pescado al horno + vegetales",
+      "portion": "Filete palma + brócoli o ensalada. Cena más ligera que el almuerzo.",
+      "calories": 380,
+      "proteinG": 36,
+      "lowSodium": true,
+      "homeCook": true
+    },
+    {
+      "id": "cen-pechuga-vegetales",
+      "group": "cena",
+      "name": "Pechuga a la plancha + vegetales",
+      "portion": "Pechuga palma + vegetales salteados con 1 cucharadita de aceite.",
+      "calories": 400,
+      "proteinG": 40,
+      "lowSodium": true,
+      "homeCook": true
+    },
+    {
+      "id": "cen-tortilla-vegetales",
+      "group": "cena",
+      "name": "Tortilla de vegetales",
+      "portion": "2 huevos + 1 clara + tomate, cebolla, pimiento. Plato de ensalada al lado.",
+      "calories": 320,
+      "proteinG": 20,
+      "lowSodium": true,
+      "homeCook": true
+    },
+    {
+      "id": "cen-sopa-pollo",
+      "group": "cena",
+      "name": "Sopa de pollo casera",
+      "portion": "1 plato hondo, sin fritos ni fideos extra. 1 yuca pequeña si hay hambre.",
+      "calories": 360,
+      "proteinG": 28,
+      "lowSodium": false,
+      "homeCook": true
+    },
+    {
+      "id": "cen-ensalada-atun-huevo",
+      "group": "cena",
+      "name": "Ensalada grande + atún + huevo",
+      "portion": "Plato lleno de vegetales + ½ lata atún + 1 huevo. Limón, no aderezo cremoso.",
+      "calories": 350,
+      "proteinG": 32,
+      "lowSodium": false
+    },
+    {
+      "id": "cen-pollo-medio-arroz",
+      "group": "cena",
+      "name": "Pollo desmenuzado + ½ taza arroz",
+      "portion": "Palma de pollo + medio puño de arroz + ensalada. Si llegaste con hambre del gym.",
+      "calories": 420,
+      "proteinG": 35,
+      "lowSodium": false,
+      "homeCook": true
+    },
+    {
+      "id": "cen-omelette-claras",
+      "group": "cena",
+      "name": "Omelette de claras",
+      "portion": "4 claras + champiñones y tomate. Cena corta si el almuerzo fue grande.",
+      "calories": 180,
+      "proteinG": 22,
+      "lowSodium": true,
+      "homeCook": true
+    },
+
+    {
+      "id": "mer-yogurt",
+      "group": "merienda",
+      "name": "Yogurt griego natural",
+      "portion": "1 vaso (Nacional). Pre-gym o entre comidas.",
+      "calories": 120,
+      "proteinG": 15,
+      "lowSodium": true
+    },
+    {
+      "id": "mer-fruta-almendras",
+      "group": "merienda",
+      "name": "Fruta + almendras",
+      "portion": "1 manzana o guineo + 1 puñado pequeño (10–12) de almendras.",
+      "calories": 220,
+      "proteinG": 6,
+      "lowSodium": true
+    },
+    {
+      "id": "mer-proteina-agua",
+      "group": "merienda",
+      "name": "Batida de proteína en agua",
+      "portion": "1 scoop. Ideal 30–45 min antes del gym.",
+      "calories": 130,
+      "proteinG": 25,
+      "lowSodium": true
+    },
+    {
+      "id": "mer-queso-pepino",
+      "group": "merienda",
+      "name": "Queso fresco + pepino",
+      "portion": "2 dedos de queso fresco (pide bajo en sal) + pepino a gusto.",
+      "calories": 160,
+      "proteinG": 12,
+      "lowSodium": false
+    },
+    {
+      "id": "mer-cafe-pan",
+      "group": "merienda",
+      "name": "Café sin azúcar + pan integral",
+      "portion": "1 taza café negro + 1 rebanada. Si hay ansiedad de picar.",
+      "calories": 110,
+      "proteinG": 4,
+      "lowSodium": true
+    },
+    {
+      "id": "mer-huevos-duros",
+      "group": "merienda",
+      "name": "Huevos duros",
+      "portion": "2 huevos. Fácil de llevar.",
+      "calories": 140,
+      "proteinG": 12,
+      "lowSodium": true
+    },
+    {
+      "id": "mer-zanahoria-hummus",
+      "group": "merienda",
+      "name": "Zanahoria y hummus",
+      "portion": "Zanahoria a gusto + 2 cucharadas de hummus.",
+      "calories": 150,
+      "proteinG": 5,
+      "lowSodium": false
+    },
+
+    {
+      "id": "beb-agua",
+      "group": "bebidas",
+      "name": "Agua",
+      "portion": "Vaso o botella, todo el día. Primero esto.",
+      "calories": 0,
+      "proteinG": 0,
+      "lowSodium": true
+    },
+    {
+      "id": "beb-cafe-negro",
+      "group": "bebidas",
+      "name": "Café negro / americano",
+      "portion": "Taza, sin azúcar. El de siempre.",
+      "calories": 5,
+      "proteinG": 0,
+      "lowSodium": true
+    },
+    {
+      "id": "beb-cafe-leche",
+      "group": "bebidas",
+      "name": "Café con leche descremada",
+      "portion": "Taza, sin azúcar. Un chorro de leche.",
+      "calories": 40,
+      "proteinG": 4,
+      "lowSodium": true
+    },
+    {
+      "id": "beb-te",
+      "group": "bebidas",
+      "name": "Té o infusión",
+      "portion": "Taza, sin azúcar.",
+      "calories": 2,
+      "proteinG": 0,
+      "lowSodium": true
+    },
+    {
+      "id": "beb-agua-limon",
+      "group": "bebidas",
+      "name": "Agua con limón",
+      "portion": "Jarra. Sustituto del jugo.",
+      "calories": 4,
+      "proteinG": 0,
+      "lowSodium": true
+    },
+    {
+      "id": "beb-soda-diet",
+      "group": "bebidas",
+      "name": "Soda / club soda sin azúcar",
+      "portion": "Lata o vaso. Mejor que refresco regular.",
+      "calories": 0,
+      "proteinG": 0,
+      "lowSodium": false
+    },
+    {
+      "id": "beb-leche-desc",
+      "group": "bebidas",
+      "name": "Leche descremada",
+      "portion": "1 vaso (8 oz).",
+      "calories": 90,
+      "proteinG": 8,
+      "lowSodium": true
+    },
+
+    {
+      "id": "alc-michelob-ultra",
+      "group": "alcohol",
+      "name": "Michelob Ultra",
+      "portion": "1 botella 12 oz. ~95 kcal, 2.6 g carbs (aprox. publicado).",
+      "calories": 95,
+      "proteinG": 0.6,
+      "carbsG": 2.6,
+      "lowSodium": true
+    },
+    {
+      "id": "alc-presidente-light",
+      "group": "alcohol",
+      "name": "Presidente Light",
+      "portion": "1 botella 12 oz. ~110 kcal (aprox.).",
+      "calories": 110,
+      "proteinG": 1,
+      "carbsG": 6,
+      "lowSodium": true
+    },
+    {
+      "id": "alc-vodka-soda",
+      "group": "alcohol",
+      "name": "Vodka con soda y limón",
+      "portion": "1.5 oz vodka + club soda + limón. Nunca con jugo ni refresco.",
+      "calories": 97,
+      "proteinG": 0,
+      "lowSodium": true
+    },
+    {
+      "id": "alc-ron-soda",
+      "group": "alcohol",
+      "name": "Ron blanco con soda y limón",
+      "portion": "1.5 oz ron + soda + limón. No Cuba Libre con Coca.",
+      "calories": 97,
+      "proteinG": 0,
+      "lowSodium": true
+    },
+    {
+      "id": "alc-vino-tinto",
+      "group": "alcohol",
+      "name": "Vino tinto",
+      "portion": "1 copa 5 oz (no llenar hasta arriba).",
+      "calories": 125,
+      "proteinG": 0,
+      "carbsG": 4,
+      "lowSodium": true
+    },
+    {
+      "id": "alc-whisky-soda",
+      "group": "alcohol",
+      "name": "Whisky o bourbon con soda",
+      "portion": "1.5 oz + soda. Sin malta ni ginger ale azucarado.",
+      "calories": 105,
+      "proteinG": 0,
+      "lowSodium": true
+    },
+    {
+      "id": "alc-light-beer",
+      "group": "alcohol",
+      "name": "Cerveza light (tipo Corona Light)",
+      "portion": "1 botella 12 oz. ~99 kcal (aprox.).",
+      "calories": 99,
+      "proteinG": 1,
+      "carbsG": 5,
+      "lowSodium": true
+    },
+
+    {
+      "id": "fuera-bbq-parrilla",
+      "group": "fuera",
+      "name": "BBQ: parrilla + ensalada",
+      "portion": "1 carne palma (pollo/pescado/res magra) + ensalada + 1 tostón o ½ taza arroz. Pasa de longaniza extra y salsas.",
+      "calories": 550,
+      "proteinG": 40,
+      "lowSodium": false
+    },
+    {
+      "id": "fuera-pollo-asado",
+      "group": "fuera",
+      "name": "Pollo asado de colmado / Nacional",
+      "portion": "Pechuga sin piel + ensalada. No mayonesa ni pan de ajo.",
+      "calories": 480,
+      "proteinG": 38,
+      "lowSodium": false
+    },
+    {
+      "id": "fuera-pescado-playa",
+      "group": "fuera",
+      "name": "Pescado en la playa (plancha)",
+      "portion": "Pescado entero o filete palma + 2 tostones máx. + limón. Sin yaniqueque extra.",
+      "calories": 520,
+      "proteinG": 36,
+      "lowSodium": false
+    },
+    {
+      "id": "fuera-china-criolla",
+      "group": "fuera",
+      "name": "Pollo con vegetales (china criolla)",
+      "portion": "Pollo + vegetales + 1 taza arroz blanco. Pide salsa aparte y usa poco.",
+      "calories": 580,
+      "proteinG": 32,
+      "lowSodium": false,
+      "notes": "Salsa de soya = sodio. Hipertensión: mínima."
+    },
+    {
+      "id": "fuera-pica-pollo",
+      "group": "fuera",
+      "name": "Pica pollo (controlado)",
+      "portion": "4–5 piezas de pechuga, quita empanado extra si puedes + ensalada. No combo de papas.",
+      "calories": 620,
+      "proteinG": 35,
+      "lowSodium": false
+    },
+    {
+      "id": "fuera-sandwich-pavo",
+      "group": "fuera",
+      "name": "Sándwich de pavo (Nacional deli)",
+      "portion": "Pan integral + pavo + vegetales. Sin queso extra ni aderezo cremoso. Agua.",
+      "calories": 380,
+      "proteinG": 28,
+      "lowSodium": false
+    },
+    {
+      "id": "fuera-bbq-familiar",
+      "group": "fuera",
+      "name": "BBQ familiar: 1 carne y listo",
+      "portion": "1 palma de carne, ensalada, 1 cucharón de arroz. Pasa puerco frito, chicharrón y la segunda ronda.",
+      "calories": 600,
+      "proteinG": 38,
+      "lowSodium": false
+    }
+  ]
+}

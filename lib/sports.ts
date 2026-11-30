@@ -1,3 +1,5 @@
+import { FOOD_DEFAULTS, MEAL_SPLIT_PCT } from "./plan";
+
 export const SPORT_IDS = [
   "gym",
   "walking",
@@ -46,12 +48,18 @@ export const SPORTS: SportDef[] = [
 export const DEFAULT_SETTINGS = {
   sportFocus: "gym" as SportId,
   weeklySessionTarget: 3,
+  calorieTarget: FOOD_DEFAULTS.calorieTarget,
+  proteinTargetG: FOOD_DEFAULTS.proteinTargetG,
+  mealSplit: { ...MEAL_SPLIT_PCT },
 };
 
 export function defaultSettings() {
   return {
     sportFocus: DEFAULT_SETTINGS.sportFocus,
     weeklySessionTarget: DEFAULT_SETTINGS.weeklySessionTarget,
+    calorieTarget: DEFAULT_SETTINGS.calorieTarget,
+    proteinTargetG: DEFAULT_SETTINGS.proteinTargetG,
+    mealSplit: { ...DEFAULT_SETTINGS.mealSplit },
     updatedAt: new Date().toISOString(),
   };
 }

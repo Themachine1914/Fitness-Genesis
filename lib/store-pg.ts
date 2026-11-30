@@ -1,7 +1,8 @@
 import postgres from "postgres";
-import type { DailyLog, HealthStore, Meal, Workout } from "./types";
+import { sanitizeSplit } from "./day-plans";
 import { normalizeWorkout, workoutKey } from "./merge";
 import { defaultSettings, isSportId, type SportId } from "./sports";
+import type { DailyLog, DayFood, HealthStore, Meal, MenuPref, PlannedMeal, Workout } from "./types";
 
 type Sql = ReturnType<typeof postgres>;
 
@@ -49,6 +50,18 @@ function n(v: number | string | null | undefined): number | undefined {
   if (v == null) return undefined;
   const x = typeof v === "number" ? v : Number(v);
   return Number.isFinite(x) ? x : undefined;
+}
+
+function pgCode(err: unknown): string | undefined {
+  return err && typeof err === "object" && "code" in err ? String((err as { code: unknown }).code) : undefined;
+}
+
+function isMissingRelation(err: unknown) {
+  return pgCode(err) === "42P01";
+}
+
+function isMissingColumn(err: unknown) {
+  return pgCode(err) === "42703";
 }
 
 function fromLog(row: LogRow): DailyLog {
@@ -242,13 +255,179 @@ export const pgStore: HealthStore = {
   async deleteMeal(id) {
     await sql()`delete from meals where id = ${id}`;
   },
+  async listPlanned(from, to) {
+    try {
+      const rows = await sql()`
+        select * from planned_meals
+        where date >= ${from}::date and date <= ${to}::date
+        order by created_at
+      `;
+    return rows.map(
+      (r) =>
+        ({
+          id: r.id,
+          date: String(r.date).slice(0, 10),
+          mealType: r.meal_type,
+          menuItemId: r.menu_item_id,
+          name: r.name,
+          portion: r.portion ?? "",
+          calories: Number(r.calories),
+          proteinG: Number(r.protein_g),
+          scale: n(r.scale as number | null),
+          lowSodium: r.low_sodium == null ? undefined : Boolean(r.low_sodium),
+          dayStyle: (r.day_style as string | null) ?? undefined,
+          createdAt: r.created_at,
+        }) as PlannedMeal,
+    );
+    } catch (err) {
+      if (isMissingRelation(err)) return [];
+      throw err;
+    }
+  },
+  async addPlanned(plan) {
+    try {
+      await sql()`
+        insert into planned_meals (
+          id, date, meal_type, menu_item_id, name, portion, calories, protein_g,
+          scale, low_sodium, day_style, created_at
+        ) values (
+          ${plan.id}, ${plan.date}::date, ${plan.mealType}, ${plan.menuItemId},
+          ${plan.name}, ${plan.portion}, ${plan.calories}, ${plan.proteinG},
+          ${plan.scale ?? null}, ${plan.lowSodium ?? null}, ${plan.dayStyle ?? null}, ${plan.createdAt}
+        )
+      `;
+    } catch (err) {
+      if (isMissingRelation(err)) {
+        throw new Error("Falta migración 004_menu_plans.sql (tabla planned_meals)");
+      }
+      throw err;
+    }
+    return plan;
+  },
+  async deletePlanned(id) {
+    try {
+      await sql()`delete from planned_meals where id = ${id}`;
+    } catch (err) {
+      if (isMissingRelation(err)) return;
+      throw err;
+    }
+  },
+  async replacePlannedMeals(date, mealTypes, meals) {
+    try {
+      const db = sql();
+      await db`
+        delete from planned_meals
+        where date = ${date}::date and meal_type in ${db(mealTypes)}
+      `;
+      for (const plan of meals) {
+        await pgStore.addPlanned(plan);
+      }
+      return meals;
+    } catch (err) {
+      if (isMissingRelation(err)) {
+        throw new Error("Falta migración 004_menu_plans.sql (tabla planned_meals)");
+      }
+      throw err;
+    }
+  },
+  async getDayFood(date) {
+    try {
+      const rows = await sql()`select * from day_food_plans where date = ${date}::date limit 1`;
+      const row = rows[0];
+      if (!row) return undefined;
+      return {
+        date: String(row.date).slice(0, 10),
+        calorieTarget: Number(row.calorie_target),
+        chosenStyle: (row.chosen_style as string | null) ?? null,
+        updatedAt: String(row.updated_at),
+      } satisfies DayFood;
+    } catch (err) {
+      if (isMissingRelation(err)) return undefined;
+      throw err;
+    }
+  },
+  async upsertDayFood(row) {
+    try {
+      await sql()`
+        insert into day_food_plans (date, calorie_target, chosen_style, updated_at)
+        values (${row.date}::date, ${row.calorieTarget}, ${row.chosenStyle}, ${row.updatedAt})
+        on conflict (date) do update set
+          calorie_target = excluded.calorie_target,
+          chosen_style = excluded.chosen_style,
+          updated_at = excluded.updated_at
+      `;
+      return row;
+    } catch (err) {
+      if (isMissingRelation(err)) {
+        throw new Error("Falta migración 004_menu_plans.sql (tabla day_food_plans)");
+      }
+      throw err;
+    }
+  },
+  async getPrefs() {
+    try {
+      const rows = await sql()`select * from menu_prefs`;
+      const out: Record<string, MenuPref> = {};
+      for (const r of rows) {
+        const id = String(r.menu_item_id);
+        out[id] = {
+          menuItemId: id,
+          picks: Number(r.picks) || 0,
+          swapsIn: Number(r.swaps_in) || 0,
+          swapsOut: Number(r.swaps_out) || 0,
+        };
+      }
+      return out;
+    } catch (err) {
+      if (isMissingRelation(err)) return {};
+      throw err;
+    }
+  },
+  async recordPref(itemId, kind) {
+    const empty: MenuPref = { menuItemId: itemId, picks: 0, swapsIn: 0, swapsOut: 0 };
+    try {
+      const picks = kind === "pick" ? 1 : 0;
+      const swapsIn = kind === "swapIn" ? 1 : 0;
+      const swapsOut = kind === "swapOut" ? 1 : 0;
+      const rows = await sql()`
+        insert into menu_prefs (menu_item_id, picks, swaps_in, swaps_out, updated_at)
+        values (${itemId}, ${picks}, ${swapsIn}, ${swapsOut}, ${new Date().toISOString()})
+        on conflict (menu_item_id) do update set
+          picks = menu_prefs.picks + ${picks},
+          swaps_in = menu_prefs.swaps_in + ${swapsIn},
+          swaps_out = menu_prefs.swaps_out + ${swapsOut},
+          updated_at = excluded.updated_at
+        returning *
+      `;
+      const r = rows[0];
+      if (!r) return empty;
+      return {
+        menuItemId: String(r.menu_item_id),
+        picks: Number(r.picks) || 0,
+        swapsIn: Number(r.swaps_in) || 0,
+        swapsOut: Number(r.swaps_out) || 0,
+      };
+    } catch (err) {
+      if (isMissingRelation(err)) return empty;
+      throw err;
+    }
+  },
   async getSettings() {
     const rows = await sql()`select * from settings where id = 'default' limit 1`;
     const row = rows[0];
-    if (!row) return defaultSettings();
+    const defaults = defaultSettings();
+    if (!row) return defaults;
     return {
-      sportFocus: isSportId(String(row.sport_focus)) ? (row.sport_focus as SportId) : defaultSettings().sportFocus,
+      sportFocus: isSportId(String(row.sport_focus)) ? (row.sport_focus as SportId) : defaults.sportFocus,
       weeklySessionTarget: Number(row.weekly_session_target) || 3,
+      calorieTarget: n(row.calorie_target as number | null) ?? defaults.calorieTarget,
+      proteinTargetG: n(row.protein_target_g as number | null) ?? defaults.proteinTargetG,
+      mealSplit: sanitizeSplit({
+        desayuno: n(row.split_desayuno as number | null),
+        almuerzo: n(row.split_almuerzo as number | null),
+        cena: n(row.split_cena as number | null),
+        merienda: n(row.split_merienda as number | null),
+      }),
       updatedAt: String(row.updated_at),
     };
   },
@@ -260,16 +439,50 @@ export const pgStore: HealthStore = {
         patch.weeklySessionTarget != null && patch.weeklySessionTarget > 0
           ? Math.min(14, Math.round(patch.weeklySessionTarget))
           : current.weeklySessionTarget,
+      calorieTarget:
+        patch.calorieTarget != null && patch.calorieTarget > 800
+          ? Math.min(4000, Math.round(patch.calorieTarget))
+          : current.calorieTarget,
+      proteinTargetG:
+        patch.proteinTargetG != null && patch.proteinTargetG > 40
+          ? Math.min(300, Math.round(patch.proteinTargetG))
+          : current.proteinTargetG,
+      mealSplit: patch.mealSplit ? sanitizeSplit(patch.mealSplit) : current.mealSplit,
       updatedAt: new Date().toISOString(),
     };
-    await sql()`
-      insert into settings (id, sport_focus, weekly_session_target, updated_at)
-      values ('default', ${next.sportFocus}, ${next.weeklySessionTarget}, ${next.updatedAt})
-      on conflict (id) do update set
-        sport_focus = excluded.sport_focus,
-        weekly_session_target = excluded.weekly_session_target,
-        updated_at = excluded.updated_at
-    `;
+    try {
+      await sql()`
+        insert into settings (
+          id, sport_focus, weekly_session_target, calorie_target, protein_target_g,
+          split_desayuno, split_almuerzo, split_cena, split_merienda, updated_at
+        )
+        values (
+          'default', ${next.sportFocus}, ${next.weeklySessionTarget}, ${next.calorieTarget}, ${next.proteinTargetG},
+          ${next.mealSplit.desayuno}, ${next.mealSplit.almuerzo}, ${next.mealSplit.cena}, ${next.mealSplit.merienda},
+          ${next.updatedAt}
+        )
+        on conflict (id) do update set
+          sport_focus = excluded.sport_focus,
+          weekly_session_target = excluded.weekly_session_target,
+          calorie_target = excluded.calorie_target,
+          protein_target_g = excluded.protein_target_g,
+          split_desayuno = excluded.split_desayuno,
+          split_almuerzo = excluded.split_almuerzo,
+          split_cena = excluded.split_cena,
+          split_merienda = excluded.split_merienda,
+          updated_at = excluded.updated_at
+      `;
+    } catch (err) {
+      if (!isMissingColumn(err)) throw err;
+      await sql()`
+        insert into settings (id, sport_focus, weekly_session_target, updated_at)
+        values ('default', ${next.sportFocus}, ${next.weeklySessionTarget}, ${next.updatedAt})
+        on conflict (id) do update set
+          sport_focus = excluded.sport_focus,
+          weekly_session_target = excluded.weekly_session_target,
+          updated_at = excluded.updated_at
+      `;
+    }
     return next;
   },
 };
