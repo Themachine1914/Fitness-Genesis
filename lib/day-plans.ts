@@ -1,8 +1,11 @@
-import { FOOD_DEFAULTS, MEAL_SPLIT_PCT, type MealSplitPct, type MealType } from "./plan";
+import { addDays, eachDate, startOfWeekMonday } from "./dates";
+import { FOOD_DEFAULTS, isSplitScenario, MEAL_SPLIT_PCT, SPLIT_SCENARIOS, type MealSplitPct, type MealType, type SplitScenarioId } from "./plan";
 import { isGymDay } from "./stats";
 import { groupDef, isHomeCookDay, itemsInGroup, menuItemById, type MenuGroupId, type MenuItem } from "./menu";
 import type { MenuPref, PlannedMeal } from "./types";
 import { nid, round1 } from "./utils";
+
+export { SPLIT_SCENARIOS, isSplitScenario, type SplitScenarioId };
 
 export const DAY_PLAN_STYLES = [
   { id: "criollo", label: "Criollo", hint: "Casa: pollo, moro, víveres, sopa. Encaja lun/jue." },
@@ -74,6 +77,13 @@ const LIGERO = new Set([
   "mer-proteina-agua",
   "mer-zanahoria-hummus",
 ]);
+
+const MAX_PER_WEEK = 2;
+
+export function splitForScenario(id?: string | null, custom?: Partial<MealSplitPct> | null): MealSplitPct {
+  if (isSplitScenario(id)) return sanitizeSplit(SPLIT_SCENARIOS[id].split);
+  return sanitizeSplit(custom);
+}
 
 export function isDayPlanStyle(value: string | null | undefined): value is DayPlanStyleId {
   return Boolean(value && DAY_PLAN_STYLES.some((s) => s.id === value));
@@ -164,11 +174,16 @@ export function prefRank(id: string, prefs: Record<string, MenuPref> = {}) {
   return p.picks * 3 + p.swapsIn * 2 - p.swapsOut;
 }
 
+function hasTag(item: MenuItem, tag: "criollo" | "ligero") {
+  if (item.tags?.includes(tag)) return true;
+  return tag === "criollo" ? CRIOLLO.has(item.id) : LIGERO.has(item.id);
+}
+
 function styleScore(item: MenuItem, style: DayPlanStyleId, home: boolean) {
   const density = (item.proteinG / Math.max(item.calories, 1)) * 100;
   if (style === "criollo") {
     return (
-      (CRIOLLO.has(item.id) ? 24 : 0) +
+      (hasTag(item, "criollo") ? 24 : 0) +
       (item.homeCook ? 14 : 0) +
       (home && item.homeCook ? 8 : 0) +
       (item.lowSodium ? 6 : 0) +
@@ -179,12 +194,60 @@ function styleScore(item: MenuItem, style: DayPlanStyleId, home: boolean) {
     return item.proteinG * 1.4 + density * 6 + (item.lowSodium ? 4 : 0);
   }
   return (
-    (LIGERO.has(item.id) ? 22 : 0) +
+    (hasTag(item, "ligero") ? 22 : 0) +
     (item.calories < 400 ? 12 : 0) +
     (item.lowSodium ? 10 : 0) +
     density * 2 -
     item.calories / 35
   );
+}
+
+function fnv1a(s: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+
+function rotationJitter(date: string, itemId: string, weekStart: string): number {
+  return (fnv1a(`${date}:${itemId}:${weekStart}`) % 1000) / 70;
+}
+
+function emptySlotSets(): Record<PlanSlot, Set<string>> {
+  return { desayuno: new Set(), almuerzo: new Set(), cena: new Set(), merienda: new Set() };
+}
+
+function emptySlotCounts(): Record<PlanSlot, Map<string, number>> {
+  return { desayuno: new Map(), almuerzo: new Map(), cena: new Map(), merienda: new Map() };
+}
+
+function pickRotatedItem(opts: {
+  slot: PlanSlot;
+  date: string;
+  weekStart: string;
+  style: DayPlanStyleId;
+  home: boolean;
+  prefs: Record<string, MenuPref>;
+  takenToday: Set<string>;
+  prev: Set<string>;
+  weekCounts: Map<string, number>;
+}): MenuItem {
+  const candidates = itemsInGroup(opts.slot);
+  const scored = candidates.map((item) => {
+    let score =
+      styleScore(item, opts.style, opts.home) +
+      prefRank(item.id, opts.prefs) * 4 +
+      rotationJitter(opts.date, item.id, opts.weekStart);
+    if (opts.home && item.homeCook) score += 16;
+    if (opts.takenToday.has(item.id)) score -= 20000;
+    if (opts.prev.has(item.id)) score -= 12000;
+    if ((opts.weekCounts.get(item.id) ?? 0) >= MAX_PER_WEEK) score -= 5000;
+    return { item, score };
+  });
+  scored.sort((a, b) => b.score - a.score || a.item.id.localeCompare(b.item.id));
+  return scored[0]?.item ?? candidates[0]!;
 }
 
 function boostProtein(meals: ScaledMeal[], proteinTarget: number, budgets: Record<PlanSlot, number>) {
@@ -207,6 +270,62 @@ function boostProtein(meals: ScaledMeal[], proteinTarget: number, budgets: Recor
   return meals;
 }
 
+export function generateWeekPlans(opts: {
+  weekStart: string;
+  calorieTarget: number;
+  proteinTarget?: number;
+  split?: MealSplitPct;
+  prefs?: Record<string, MenuPref>;
+  days?: number;
+}): Record<string, GeneratedDayPlan[]> {
+  const proteinTarget = opts.proteinTarget ?? FOOD_DEFAULTS.proteinTargetG;
+  const split = sanitizeSplit(opts.split);
+  const prefs = opts.prefs ?? {};
+  const days = opts.days ?? 7;
+  const dates = eachDate(opts.weekStart, addDays(opts.weekStart, days - 1));
+  const weekCounts = emptySlotCounts();
+  const prevIds = emptySlotSets();
+  const out: Record<string, GeneratedDayPlan[]> = {};
+
+  for (const date of dates) {
+    const home = isHomeCookDay(date);
+    const { slots, budgets } = slotBudgets(opts.calorieTarget, split, date);
+    const todayIds = emptySlotSets();
+    out[date] = DAY_PLAN_STYLES.map((style) => {
+      const meals: ScaledMeal[] = [];
+      for (const slot of slots) {
+        const item = pickRotatedItem({
+          slot,
+          date,
+          weekStart: opts.weekStart,
+          style: style.id,
+          home,
+          prefs,
+          takenToday: todayIds[slot],
+          prev: prevIds[slot],
+          weekCounts: weekCounts[slot],
+        });
+        todayIds[slot].add(item.id);
+        weekCounts[slot].set(item.id, (weekCounts[slot].get(item.id) ?? 0) + 1);
+        meals.push(scaleItem(item, budgets[slot] ?? 400));
+      }
+      boostProtein(meals, proteinTarget, budgets);
+      return {
+        id: style.id,
+        label: style.label,
+        hint: style.hint,
+        meals,
+        calories: meals.reduce((s, m) => s + m.calories, 0),
+        proteinG: round1(meals.reduce((s, m) => s + m.proteinG, 0)),
+      };
+    });
+    for (const slot of ["desayuno", "almuerzo", "cena", "merienda"] as PlanSlot[]) {
+      prevIds[slot] = todayIds[slot];
+    }
+  }
+  return out;
+}
+
 export function generateDayPlans(opts: {
   date: string;
   calorieTarget: number;
@@ -215,36 +334,21 @@ export function generateDayPlans(opts: {
   prefs?: Record<string, MenuPref>;
   homeCook?: boolean;
 }): GeneratedDayPlan[] {
-  const proteinTarget = opts.proteinTarget ?? FOOD_DEFAULTS.proteinTargetG;
-  const split = sanitizeSplit(opts.split);
-  const prefs = opts.prefs ?? {};
-  const home = opts.homeCook ?? isHomeCookDay(opts.date);
-  const { slots, budgets } = slotBudgets(opts.calorieTarget, split, opts.date);
-  const taken = new Set<string>();
-
-  return DAY_PLAN_STYLES.map((style) => {
-    const meals: ScaledMeal[] = [];
-    for (const slot of slots) {
-      const candidates = itemsInGroup(slot);
-      const scored = candidates.map((item) => ({
-        item,
-        score: styleScore(item, style.id, home) + prefRank(item.id, prefs) * 4 - (taken.has(item.id) ? 45 : 0),
-      }));
-      scored.sort((a, b) => b.score - a.score);
-      const item = scored[0]?.item ?? candidates[0]!;
-      taken.add(item.id);
-      meals.push(scaleItem(item, budgets[slot] ?? 400));
-    }
-    boostProtein(meals, proteinTarget, budgets);
-    return {
-      id: style.id,
-      label: style.label,
-      hint: style.hint,
-      meals,
-      calories: meals.reduce((s, m) => s + m.calories, 0),
-      proteinG: round1(meals.reduce((s, m) => s + m.proteinG, 0)),
-    };
+  const weekStart = startOfWeekMonday(opts.date);
+  const week = generateWeekPlans({
+    weekStart,
+    calorieTarget: opts.calorieTarget,
+    proteinTarget: opts.proteinTarget,
+    split: opts.split,
+    prefs: opts.prefs,
   });
+  return week[opts.date] ?? [];
+}
+
+export function slotIdsForDay(plans: GeneratedDayPlan[], slot: PlanSlot): string[] {
+  return plans
+    .map((p) => p.meals.find((m) => m.group === slot)?.menuItemId)
+    .filter((id): id is string => Boolean(id));
 }
 
 export function similarSwaps(

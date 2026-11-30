@@ -1,11 +1,15 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { addDays, startOfWeekMonday } from "./dates";
 import {
   generateDayPlans,
+  generateWeekPlans,
   prefRank,
   sanitizeSplit,
   similarSwaps,
   slotBudgets,
+  slotIdsForDay,
+  splitForScenario,
 } from "./day-plans";
 
 test("default split is 25/40/25/10 and lunch is the largest slot", () => {
@@ -55,6 +59,70 @@ test("favorites rank higher in future plans", () => {
   const lunchIds = plans.map((p) => p.meals.find((m) => m.group === "almuerzo")?.menuItemId);
   assert.ok(lunchIds.includes(favorite));
   assert.ok(prefRank(favorite, { [favorite]: { menuItemId: favorite, picks: 12, swapsIn: 4, swapsOut: 0 } }) > 0);
+});
+
+test("más en la noche makes dinner the largest slot", () => {
+  const split = splitForScenario("noche");
+  const { budgets } = slotBudgets(2200, split, "2026-12-01");
+  assert.ok(budgets.cena > budgets.almuerzo);
+  assert.ok(budgets.cena > budgets.desayuno);
+});
+
+test("más en la mañana makes breakfast at least as large as dinner", () => {
+  const split = splitForScenario("manana");
+  const { budgets } = slotBudgets(2200, split, "2026-12-01");
+  assert.ok(budgets.desayuno >= budgets.cena);
+});
+
+test("rotation is deterministic for the same date", () => {
+  const a = generateDayPlans({ date: "2026-11-30", calorieTarget: 2200 });
+  const b = generateDayPlans({ date: "2026-11-30", calorieTarget: 2200 });
+  assert.deepEqual(
+    a.map((p) => p.meals.map((m) => m.menuItemId)),
+    b.map((p) => p.meals.map((m) => m.menuItemId)),
+  );
+});
+
+test("consecutive days do not repeat the same plate in a slot", () => {
+  const weekStart = startOfWeekMonday("2026-11-30");
+  const week = generateWeekPlans({ weekStart, calorieTarget: 2200 });
+  const dates = Object.keys(week).sort();
+  for (let i = 1; i < dates.length; i++) {
+    for (const slot of ["desayuno", "almuerzo", "cena"] as const) {
+      const prev = new Set(slotIdsForDay(week[dates[i - 1]!]!, slot));
+      const cur = slotIdsForDay(week[dates[i]!]!, slot);
+      for (const id of cur) {
+        assert.equal(prev.has(id), false, `${id} repeats ${slot} ${dates[i - 1]} → ${dates[i]}`);
+      }
+    }
+  }
+});
+
+test("a plate shows up at most twice per week in the same slot", () => {
+  const week = generateWeekPlans({ weekStart: "2026-11-30", calorieTarget: 2200 });
+  for (const slot of ["desayuno", "almuerzo", "cena"] as const) {
+    const counts = new Map<string, number>();
+    for (const date of Object.keys(week)) {
+      for (const id of slotIdsForDay(week[date]!, slot)) {
+        counts.set(id, (counts.get(id) ?? 0) + 1);
+      }
+    }
+    for (const [id, n] of counts) {
+      assert.ok(n <= 2, `${id} used ${n} times in ${slot}`);
+    }
+  }
+});
+
+test("Monday and Tuesday lunches differ (date-seeded rotation)", () => {
+  const mon = slotIdsForDay(generateDayPlans({ date: "2026-11-30", calorieTarget: 2200 }), "almuerzo");
+  const tue = slotIdsForDay(generateDayPlans({ date: "2026-12-01", calorieTarget: 2200 }), "almuerzo");
+  assert.ok(mon.length >= 2);
+  assert.deepEqual(
+    generateDayPlans({ date: addDays("2026-11-30", 0), calorieTarget: 2200 }).map((p) => p.meals[0]?.menuItemId),
+    generateDayPlans({ date: "2026-11-30", calorieTarget: 2200 }).map((p) => p.meals[0]?.menuItemId),
+  );
+  const overlap = mon.filter((id) => tue.includes(id));
+  assert.equal(overlap.length, 0);
 });
 
 test("swap list keeps similar kcal and excludes the current item", () => {

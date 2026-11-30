@@ -40,6 +40,34 @@ export type MealSplitPct = {
   merienda: number;
 };
 
+/** Daily calorie distribution. `balanceado` is the original 25/40/25/10 split. */
+export const SPLIT_SCENARIOS = {
+  balanceado: {
+    id: "balanceado",
+    label: "Balanceado",
+    hint: "Almuerzo más grande (el de siempre).",
+    split: { desayuno: 25, almuerzo: 40, cena: 25, merienda: 10 } satisfies MealSplitPct,
+  },
+  manana: {
+    id: "manana",
+    label: "Más en la mañana",
+    hint: "Desayuno y almuerzo fuertes, cena ligera.",
+    split: { desayuno: 35, almuerzo: 35, cena: 18, merienda: 12 } satisfies MealSplitPct,
+  },
+  noche: {
+    id: "noche",
+    label: "Más en la noche",
+    hint: "Cena más grande, desayuno más corto.",
+    split: { desayuno: 18, almuerzo: 32, cena: 40, merienda: 10 } satisfies MealSplitPct,
+  },
+} as const;
+
+export type SplitScenarioId = keyof typeof SPLIT_SCENARIOS;
+
+export function isSplitScenario(value: string | null | undefined): value is SplitScenarioId {
+  return Boolean(value && value in SPLIT_SCENARIOS);
+}
+
 export const MEAL_TYPES = [
   { id: "desayuno", label: "Desayuno" },
   { id: "almuerzo", label: "Almuerzo" },

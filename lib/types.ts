@@ -1,4 +1,4 @@
-import type { MealSplitPct, MealType } from "./plan";
+import type { MealSplitPct, MealType, SplitScenarioId } from "./plan";
 import type { SportId } from "./sports";
 
 export type LogSource = "manual" | "apple_health" | "merged";
@@ -53,6 +53,9 @@ export type AppSettings = {
   calorieTarget: number;
   proteinTargetG: number;
   mealSplit: MealSplitPct;
+  splitScenario: SplitScenarioId;
+  weeklyBudgetRd: number | null;
+  alcoholShopping: string[];
   updatedAt: string;
 };
 
@@ -60,6 +63,15 @@ export type DayFood = {
   date: string;
   calorieTarget: number;
   chosenStyle: string | null;
+  splitScenario: SplitScenarioId | null;
+  updatedAt: string;
+};
+
+export type ShoppingCheck = {
+  productId: string;
+  rangeStart: string;
+  weeks: number;
+  bought: boolean;
   updatedAt: string;
 };
 
@@ -139,6 +151,7 @@ export type StoreData = {
   plannedMeals?: PlannedMeal[];
   dayFood?: Record<string, DayFood>;
   menuPrefs?: Record<string, MenuPref>;
+  shoppingChecks?: ShoppingCheck[];
   settings?: AppSettings;
 };
 
@@ -227,10 +240,22 @@ export type HealthStore = {
   upsertDayFood: (row: DayFood) => Promise<DayFood>;
   getPrefs: () => Promise<Record<string, MenuPref>>;
   recordPref: (itemId: string, kind: "pick" | "swapIn" | "swapOut") => Promise<MenuPref>;
+  listShoppingChecks: (rangeStart: string, weeks: number) => Promise<ShoppingCheck[]>;
+  upsertShoppingCheck: (row: ShoppingCheck) => Promise<ShoppingCheck>;
   getSettings: () => Promise<AppSettings>;
   updateSettings: (
     patch: Partial<
-      Pick<AppSettings, "sportFocus" | "weeklySessionTarget" | "calorieTarget" | "proteinTargetG" | "mealSplit">
+      Pick<
+        AppSettings,
+        | "sportFocus"
+        | "weeklySessionTarget"
+        | "calorieTarget"
+        | "proteinTargetG"
+        | "mealSplit"
+        | "splitScenario"
+        | "weeklyBudgetRd"
+        | "alcoholShopping"
+      >
     >,
   ) => Promise<AppSettings>;
 };

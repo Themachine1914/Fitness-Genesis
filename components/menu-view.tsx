@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { similarSwaps, type GeneratedDayPlan, type ScaledMeal } from "@/lib/day-plans";
+import { similarSwaps, SPLIT_SCENARIOS, type GeneratedDayPlan, type ScaledMeal, type SplitScenarioId } from "@/lib/day-plans";
 import { alcoholNightAllowed, MENU_GROUPS, type MenuGroupId, type MenuItem } from "@/lib/menu";
 import { todayDate } from "@/lib/dates";
 import type { MealSplitPct } from "@/lib/plan";
@@ -22,6 +22,7 @@ type DaySnap = {
   defaultCalorieTarget: number;
   proteinTargetG: number;
   split: MealSplitPct;
+  splitScenario: SplitScenarioId;
   budgets: Record<string, number>;
   generated: GeneratedDayPlan[];
   chosenStyle: string | null;
@@ -79,6 +80,20 @@ export function MenuView() {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ date, calorieTarget: n }),
+    });
+    setBusy("");
+    if (!res.ok) return;
+    const snap = (await res.json()) as DaySnap;
+    setDay(snap);
+    setKcalDraft(String(snap.calorieTarget));
+  }
+
+  async function saveScenario(splitScenario: SplitScenarioId) {
+    setBusy(splitScenario);
+    const res = await fetch("/api/day-plan", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ date, calorieTarget: day ? Number(kcalDraft) || day.calorieTarget : undefined, splitScenario }),
     });
     setBusy("");
     if (!res.ok) return;
@@ -157,6 +172,9 @@ export function MenuView() {
         <p className="text-xs font-semibold uppercase tracking-[0.2em] text-amber-400/80">Nacional · casa lun/jue</p>
         <h1 className="font-serif mt-2 text-3xl">Qué comer y beber</h1>
         <p className="mt-1 text-sm text-stone-400">{catalog.notes.general}</p>
+        <Link href="/compras" className="mt-2 inline-block text-sm text-amber-300">
+          Lista de compras →
+        </Link>
       </header>
 
       <section className="rounded-3xl border border-white/8 bg-white/4 p-4">
@@ -173,7 +191,22 @@ export function MenuView() {
             prellenado {day.defaultCalorieTarget} · prot {day.proteinTargetG} g
           </p>
         </div>
-        <p className="mt-3 text-[11px] uppercase tracking-wide text-stone-500">Reparto (almuerzo más grande)</p>
+        <p className="mt-3 text-[11px] uppercase tracking-wide text-stone-500">Reparto de kcal</p>
+        <div className="mt-2 grid grid-cols-3 gap-1.5">
+          {(Object.values(SPLIT_SCENARIOS) as (typeof SPLIT_SCENARIOS)[SplitScenarioId][]).map((s) => (
+            <button
+              key={s.id}
+              type="button"
+              onClick={() => void saveScenario(s.id)}
+              className={`rounded-2xl px-2 py-2 text-[11px] leading-tight ${
+                day.splitScenario === s.id ? "bg-amber-400 text-stone-950" : "bg-black/30 text-stone-300"
+              }`}
+            >
+              {s.label}
+            </button>
+          ))}
+        </div>
+        <p className="mt-2 text-xs text-stone-500">{SPLIT_SCENARIOS[day.splitScenario]?.hint}</p>
         <div className="mt-2 grid grid-cols-4 gap-2 text-center text-xs">
           {(["desayuno", "almuerzo", "cena", "merienda"] as const).map((k) => (
             <div key={k} className="rounded-2xl bg-black/25 px-1 py-2">
@@ -341,7 +374,7 @@ export function MenuView() {
       </section>
 
       <section className="space-y-3">
-        <h2 className="font-medium">Bebidas, alcohol y comer fuera</h2>
+        <h2 className="font-medium">Bebidas, alcohol (opcional) y comer fuera</h2>
         <div className="flex gap-1.5 overflow-x-auto pb-1">
           {MENU_GROUPS.filter((g) => g.mealType === "otro").map((g) => (
             <button

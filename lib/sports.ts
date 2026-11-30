@@ -51,6 +51,9 @@ export const DEFAULT_SETTINGS = {
   calorieTarget: FOOD_DEFAULTS.calorieTarget,
   proteinTargetG: FOOD_DEFAULTS.proteinTargetG,
   mealSplit: { ...MEAL_SPLIT_PCT },
+  splitScenario: "balanceado" as const,
+  weeklyBudgetRd: null as number | null,
+  alcoholShopping: [] as string[],
 };
 
 export function defaultSettings() {
@@ -60,6 +63,9 @@ export function defaultSettings() {
     calorieTarget: DEFAULT_SETTINGS.calorieTarget,
     proteinTargetG: DEFAULT_SETTINGS.proteinTargetG,
     mealSplit: { ...DEFAULT_SETTINGS.mealSplit },
+    splitScenario: DEFAULT_SETTINGS.splitScenario,
+    weeklyBudgetRd: DEFAULT_SETTINGS.weeklyBudgetRd,
+    alcoholShopping: [...DEFAULT_SETTINGS.alcoholShopping],
     updatedAt: new Date().toISOString(),
   };
 }

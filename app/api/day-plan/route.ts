@@ -1,5 +1,5 @@
 import { isValidDate, todayDate } from "@/lib/dates";
-import { DAY_MEAL_TYPES, isDayPlanStyle, scaleItem, scaledToPlanned } from "@/lib/day-plans";
+import { DAY_MEAL_TYPES, isDayPlanStyle, isSplitScenario, scaleItem, scaledToPlanned, splitForScenario } from "@/lib/day-plans";
 import { dayPlanSnapshot } from "@/lib/day-plan-state";
 import { json, requireUser } from "@/lib/http";
 import { groupDef, menuItemById } from "@/lib/menu";
@@ -18,18 +18,37 @@ export async function GET(req: Request) {
 export async function PUT(req: Request) {
   const denied = await requireUser();
   if (denied) return denied;
-  const body = (await req.json().catch(() => null)) as { date?: string; calorieTarget?: number } | null;
+  const body = (await req.json().catch(() => null)) as {
+    date?: string;
+    calorieTarget?: number;
+    splitScenario?: string;
+  } | null;
   const date = isValidDate(body?.date) ? body!.date! : todayDate();
-  const kcal = Number(body?.calorieTarget);
+  const store = getStore();
+  const current = await store.getDayFood(date);
+  const settings = await store.getSettings();
+  const kcalRaw = body?.calorieTarget;
+  const kcal =
+    kcalRaw != null
+      ? Number(kcalRaw)
+      : (current?.calorieTarget ?? settings.calorieTarget);
   if (!Number.isFinite(kcal) || kcal < 800 || kcal > 4000) {
     return json({ error: "kcal de hoy inválidas" }, 400);
   }
-  const store = getStore();
-  const current = await store.getDayFood(date);
+  const splitScenario = isSplitScenario(body?.splitScenario)
+    ? body!.splitScenario
+    : (current?.splitScenario ?? settings.splitScenario);
+  if (isSplitScenario(body?.splitScenario)) {
+    await store.updateSettings({
+      splitScenario: body.splitScenario,
+      mealSplit: splitForScenario(body.splitScenario),
+    });
+  }
   await store.upsertDayFood({
     date,
     calorieTarget: Math.round(kcal),
     chosenStyle: current?.chosenStyle ?? null,
+    splitScenario,
     updatedAt: new Date().toISOString(),
   });
   return json(await dayPlanSnapshot(date));
@@ -88,6 +107,7 @@ export async function POST(req: Request) {
     date,
     calorieTarget: snap.calorieTarget,
     chosenStyle: generated.id,
+    splitScenario: snap.splitScenario ?? snap.dayFood.splitScenario,
     updatedAt: new Date().toISOString(),
   });
   await Promise.all(generated.meals.map((m) => store.recordPref(m.menuItemId, "pick")));

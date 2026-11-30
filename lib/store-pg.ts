@@ -1,8 +1,9 @@
 import postgres from "postgres";
-import { sanitizeSplit } from "./day-plans";
+import { isSplitScenario, sanitizeSplit } from "./day-plans";
 import { normalizeWorkout, workoutKey } from "./merge";
+import { sanitizeAlcoholShopping, sanitizeBudgetRd } from "./products";
 import { defaultSettings, isSportId, type SportId } from "./sports";
-import type { DailyLog, DayFood, HealthStore, Meal, MenuPref, PlannedMeal, Workout } from "./types";
+import type { AppSettings, DailyLog, DayFood, HealthStore, Meal, MenuPref, PlannedMeal, ShoppingCheck, Workout } from "./types";
 
 type Sql = ReturnType<typeof postgres>;
 
@@ -339,6 +340,7 @@ export const pgStore: HealthStore = {
         date: String(row.date).slice(0, 10),
         calorieTarget: Number(row.calorie_target),
         chosenStyle: (row.chosen_style as string | null) ?? null,
+        splitScenario: isSplitScenario(String(row.split_scenario ?? "")) ? (row.split_scenario as DayFood["splitScenario"]) : null,
         updatedAt: String(row.updated_at),
       } satisfies DayFood;
     } catch (err) {
@@ -349,17 +351,67 @@ export const pgStore: HealthStore = {
   async upsertDayFood(row) {
     try {
       await sql()`
-        insert into day_food_plans (date, calorie_target, chosen_style, updated_at)
-        values (${row.date}::date, ${row.calorieTarget}, ${row.chosenStyle}, ${row.updatedAt})
+        insert into day_food_plans (date, calorie_target, chosen_style, split_scenario, updated_at)
+        values (${row.date}::date, ${row.calorieTarget}, ${row.chosenStyle}, ${row.splitScenario}, ${row.updatedAt})
         on conflict (date) do update set
           calorie_target = excluded.calorie_target,
           chosen_style = excluded.chosen_style,
+          split_scenario = excluded.split_scenario,
           updated_at = excluded.updated_at
       `;
       return row;
     } catch (err) {
       if (isMissingRelation(err)) {
         throw new Error("Falta migración 004_menu_plans.sql (tabla day_food_plans)");
+      }
+      if (isMissingColumn(err)) {
+        await sql()`
+          insert into day_food_plans (date, calorie_target, chosen_style, updated_at)
+          values (${row.date}::date, ${row.calorieTarget}, ${row.chosenStyle}, ${row.updatedAt})
+          on conflict (date) do update set
+            calorie_target = excluded.calorie_target,
+            chosen_style = excluded.chosen_style,
+            updated_at = excluded.updated_at
+        `;
+        return row;
+      }
+      throw err;
+    }
+  },
+  async listShoppingChecks(rangeStart, weeks) {
+    try {
+      const rows = await sql()`
+        select * from shopping_checks
+        where range_start = ${rangeStart}::date and weeks = ${weeks}
+      `;
+      return rows.map(
+        (r) =>
+          ({
+            productId: String(r.product_id),
+            rangeStart: String(r.range_start).slice(0, 10),
+            weeks: Number(r.weeks) || 1,
+            bought: Boolean(r.bought),
+            updatedAt: String(r.updated_at),
+          }) satisfies ShoppingCheck,
+      );
+    } catch (err) {
+      if (isMissingRelation(err)) return [];
+      throw err;
+    }
+  },
+  async upsertShoppingCheck(row) {
+    try {
+      await sql()`
+        insert into shopping_checks (product_id, range_start, weeks, bought, updated_at)
+        values (${row.productId}, ${row.rangeStart}::date, ${row.weeks}, ${row.bought}, ${row.updatedAt})
+        on conflict (product_id, range_start, weeks) do update set
+          bought = excluded.bought,
+          updated_at = excluded.updated_at
+      `;
+      return row;
+    } catch (err) {
+      if (isMissingRelation(err)) {
+        throw new Error("Falta migración 005_shopping.sql (tabla shopping_checks)");
       }
       throw err;
     }
@@ -428,6 +480,11 @@ export const pgStore: HealthStore = {
         cena: n(row.split_cena as number | null),
         merienda: n(row.split_merienda as number | null),
       }),
+      splitScenario: isSplitScenario(String(row.split_scenario ?? ""))
+        ? (row.split_scenario as AppSettings["splitScenario"])
+        : defaults.splitScenario,
+      weeklyBudgetRd: sanitizeBudgetRd(row.weekly_budget_rd),
+      alcoholShopping: sanitizeAlcoholShopping(row.alcohol_shopping),
       updatedAt: String(row.updated_at),
     };
   },
@@ -448,9 +505,40 @@ export const pgStore: HealthStore = {
           ? Math.min(300, Math.round(patch.proteinTargetG))
           : current.proteinTargetG,
       mealSplit: patch.mealSplit ? sanitizeSplit(patch.mealSplit) : current.mealSplit,
+      splitScenario: isSplitScenario(patch.splitScenario) ? patch.splitScenario : current.splitScenario,
+      weeklyBudgetRd: patch.weeklyBudgetRd !== undefined ? sanitizeBudgetRd(patch.weeklyBudgetRd) : current.weeklyBudgetRd,
+      alcoholShopping:
+        patch.alcoholShopping !== undefined ? sanitizeAlcoholShopping(patch.alcoholShopping) : current.alcoholShopping,
       updatedAt: new Date().toISOString(),
     };
     try {
+      await sql()`
+        insert into settings (
+          id, sport_focus, weekly_session_target, calorie_target, protein_target_g,
+          split_desayuno, split_almuerzo, split_cena, split_merienda,
+          split_scenario, weekly_budget_rd, alcohol_shopping, updated_at
+        )
+        values (
+          'default', ${next.sportFocus}, ${next.weeklySessionTarget}, ${next.calorieTarget}, ${next.proteinTargetG},
+          ${next.mealSplit.desayuno}, ${next.mealSplit.almuerzo}, ${next.mealSplit.cena}, ${next.mealSplit.merienda},
+          ${next.splitScenario}, ${next.weeklyBudgetRd}, ${next.alcoholShopping}, ${next.updatedAt}
+        )
+        on conflict (id) do update set
+          sport_focus = excluded.sport_focus,
+          weekly_session_target = excluded.weekly_session_target,
+          calorie_target = excluded.calorie_target,
+          protein_target_g = excluded.protein_target_g,
+          split_desayuno = excluded.split_desayuno,
+          split_almuerzo = excluded.split_almuerzo,
+          split_cena = excluded.split_cena,
+          split_merienda = excluded.split_merienda,
+          split_scenario = excluded.split_scenario,
+          weekly_budget_rd = excluded.weekly_budget_rd,
+          alcohol_shopping = excluded.alcohol_shopping,
+          updated_at = excluded.updated_at
+      `;
+    } catch (err) {
+      if (!isMissingColumn(err)) throw err;
       await sql()`
         insert into settings (
           id, sport_focus, weekly_session_target, calorie_target, protein_target_g,
@@ -470,16 +558,6 @@ export const pgStore: HealthStore = {
           split_almuerzo = excluded.split_almuerzo,
           split_cena = excluded.split_cena,
           split_merienda = excluded.split_merienda,
-          updated_at = excluded.updated_at
-      `;
-    } catch (err) {
-      if (!isMissingColumn(err)) throw err;
-      await sql()`
-        insert into settings (id, sport_focus, weekly_session_target, updated_at)
-        values ('default', ${next.sportFocus}, ${next.weeklySessionTarget}, ${next.updatedAt})
-        on conflict (id) do update set
-          sport_focus = excluded.sport_focus,
-          weekly_session_target = excluded.weekly_session_target,
           updated_at = excluded.updated_at
       `;
     }

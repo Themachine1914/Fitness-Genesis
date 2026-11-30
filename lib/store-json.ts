@@ -1,9 +1,10 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { sanitizeSplit } from "./day-plans";
+import { isSplitScenario, sanitizeSplit } from "./day-plans";
 import { normalizeWorkout, workoutKey } from "./merge";
+import { sanitizeAlcoholShopping, sanitizeBudgetRd } from "./products";
 import { defaultSettings, isSportId } from "./sports";
-import type { HealthStore, MenuPref, StoreData } from "./types";
+import type { HealthStore, MenuPref, ShoppingCheck, StoreData } from "./types";
 
 const empty = (): StoreData => ({
   logs: {},
@@ -12,6 +13,7 @@ const empty = (): StoreData => ({
   plannedMeals: [],
   dayFood: {},
   menuPrefs: {},
+  shoppingChecks: [],
   settings: defaultSettings(),
 });
 
@@ -43,6 +45,7 @@ async function load(): Promise<StoreData> {
       plannedMeals: parsed.plannedMeals ?? [],
       dayFood: parsed.dayFood ?? {},
       menuPrefs: parsed.menuPrefs ?? {},
+      shoppingChecks: parsed.shoppingChecks ?? [],
       settings: {
         ...defaultSettings(),
         ...parsed.settings,
@@ -50,6 +53,11 @@ async function load(): Promise<StoreData> {
           ...defaultSettings().mealSplit,
           ...parsed.settings?.mealSplit,
         },
+        splitScenario: isSplitScenario(parsed.settings?.splitScenario)
+          ? parsed.settings.splitScenario
+          : defaultSettings().splitScenario,
+        weeklyBudgetRd: sanitizeBudgetRd(parsed.settings?.weeklyBudgetRd),
+        alcoholShopping: sanitizeAlcoholShopping(parsed.settings?.alcoholShopping),
       },
     };
   } catch {
@@ -160,7 +168,12 @@ export const jsonStore: HealthStore = {
   },
   async getDayFood(date) {
     const data = await load();
-    return data.dayFood?.[date];
+    const row = data.dayFood?.[date];
+    if (!row) return undefined;
+    return {
+      ...row,
+      splitScenario: isSplitScenario(row.splitScenario) ? row.splitScenario : null,
+    };
   },
   async upsertDayFood(row) {
     return enqueue(async () => {
@@ -174,6 +187,24 @@ export const jsonStore: HealthStore = {
   async getPrefs() {
     const data = await load();
     return data.menuPrefs ?? {};
+  },
+  async listShoppingChecks(rangeStart, weeks) {
+    const data = await load();
+    return (data.shoppingChecks ?? []).filter((c) => c.rangeStart === rangeStart && c.weeks === weeks);
+  },
+  async upsertShoppingCheck(row) {
+    return enqueue(async () => {
+      const data = await load();
+      data.shoppingChecks = data.shoppingChecks ?? [];
+      const idx = data.shoppingChecks.findIndex(
+        (c) => c.productId === row.productId && c.rangeStart === row.rangeStart && c.weeks === row.weeks,
+      );
+      const next: ShoppingCheck = { ...row, updatedAt: new Date().toISOString() };
+      if (idx >= 0) data.shoppingChecks[idx] = next;
+      else data.shoppingChecks.push(next);
+      await save(data);
+      return next;
+    });
   },
   async recordPref(itemId, kind) {
     return enqueue(async () => {
@@ -217,6 +248,10 @@ export const jsonStore: HealthStore = {
             ? Math.min(300, Math.round(patch.proteinTargetG))
             : current.proteinTargetG,
         mealSplit: patch.mealSplit ? sanitizeSplit(patch.mealSplit) : current.mealSplit,
+        splitScenario: isSplitScenario(patch.splitScenario) ? patch.splitScenario : current.splitScenario,
+        weeklyBudgetRd: patch.weeklyBudgetRd !== undefined ? sanitizeBudgetRd(patch.weeklyBudgetRd) : current.weeklyBudgetRd,
+        alcoholShopping:
+          patch.alcoholShopping !== undefined ? sanitizeAlcoholShopping(patch.alcoholShopping) : current.alcoholShopping,
         updatedAt: new Date().toISOString(),
       };
       data.settings = next;

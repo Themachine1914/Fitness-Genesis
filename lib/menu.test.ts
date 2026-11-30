@@ -5,15 +5,19 @@ import {
   committedNutrition,
   itemsInGroup,
   menuItemById,
-  MENU_GROUPS,
   suggestForDay,
 } from "./menu";
 
-test("each menu group has 5–8 Dominican options", () => {
-  for (const g of MENU_GROUPS) {
-    const n = itemsInGroup(g.id).length;
-    assert.ok(n >= 5 && n <= 8, `${g.id} has ${n}`);
+test("meal slots have a deep Nacional catalog; extras stay compact", () => {
+  for (const id of ["desayuno", "almuerzo", "cena", "merienda"] as const) {
+    const n = itemsInGroup(id).length;
+    assert.ok(n >= 12, `${id} has ${n}`);
   }
+  for (const id of ["bebidas", "fuera"] as const) {
+    const n = itemsInGroup(id).length;
+    assert.ok(n >= 5 && n <= 8, `${id} has ${n}`);
+  }
+  assert.ok(itemsInGroup("alcohol").length >= 8, "alcohol catalog");
 });
 
 test("Michelob Ultra is ~95 kcal / 12 oz", () => {
@@ -21,6 +25,14 @@ test("Michelob Ultra is ~95 kcal / 12 oz", () => {
   assert.ok(ultra);
   assert.equal(ultra!.calories, 95);
   assert.equal(ultra!.carbsG, 2.6);
+});
+
+test("tequila blanco is a dry shot with soda note", () => {
+  const t = menuItemById("alc-tequila-blanco");
+  assert.ok(t);
+  assert.equal(t!.calories, 97);
+  assert.equal(t!.carbsG, 0);
+  assert.ok(t!.notes?.toLowerCase().includes("soda"));
 });
 
 test("suggestions fill remaining meals and prefer protein", () => {

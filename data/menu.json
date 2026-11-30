@@ -1,7 +1,7 @@
 {
   "notes": {
-    "general": "kcal y proteína aproximados (±15–25%). Porción a ojo: palma = proteína, puño = arroz/víveres, plato de ensalada sin límite. Baja sal: sin cubito, sin sazón completa; limón, ajo, orégano y pimienta. Compras en Nacional. Cocina en casa lun y jue.",
-    "alcohol": "Límite sugerido: máximo 2 tragos. Nada domingo, martes ni jueves por la noche (recupera presión y sueño). Evita mixers dulces (refresco, jugo, malta, rum punch). Soda y limón. Valores aproximados publicados."
+    "general": "kcal y proteína aproximados (±15–25%). Porción a ojo: palma = proteína, puño = arroz/víveres, plato de ensalada sin límite. Baja sal: sin cubito, sin sazón completa; limón, ajo, orégano y pimienta. Compras en Nacional. Cocina en casa lun y jue. El menú rota por fecha.",
+    "alcohol": "Opcional. Límite sugerido: máximo 2 tragos. Nada domingo, martes ni jueves por la noche (recupera presión y sueño). Evita mixers dulces (refresco, jugo, malta, rum punch). Soda y limón. Hipertensión y pérdida de peso: cada trago cuenta. Valores aproximados publicados."
   },
   "items": [
     {
@@ -13,7 +13,24 @@
       "proteinG": 18,
       "lowSodium": true,
       "homeCook": true,
-      "notes": "Sin sal extra. Café negro al lado."
+      "tags": [
+        "criollo"
+      ],
+      "notes": "Sin sal extra. Café negro al lado.",
+      "ingredients": [
+        {
+          "productId": "huevos",
+          "qty": 2
+        },
+        {
+          "productId": "yuca",
+          "qty": 0.4
+        },
+        {
+          "productId": "cafe",
+          "qty": 1
+        }
+      ]
     },
     {
       "id": "des-avena",
@@ -23,7 +40,25 @@
       "calories": 280,
       "proteinG": 12,
       "lowSodium": true,
-      "homeCook": true
+      "homeCook": true,
+      "tags": [
+        "criollo",
+        "ligero"
+      ],
+      "ingredients": [
+        {
+          "productId": "avena",
+          "qty": 0.12
+        },
+        {
+          "productId": "leche_desc",
+          "qty": 0.25
+        },
+        {
+          "productId": "canela",
+          "qty": 1
+        }
+      ]
     },
     {
       "id": "des-yogurt-griego",
@@ -32,7 +67,20 @@
       "portion": "1 vaso de griego natural (Nacional) + 1 palma de papaya o ½ guineo.",
       "calories": 220,
       "proteinG": 18,
-      "lowSodium": true
+      "lowSodium": true,
+      "tags": [
+        "ligero"
+      ],
+      "ingredients": [
+        {
+          "productId": "yogurt_griego",
+          "qty": 1
+        },
+        {
+          "productId": "papaya",
+          "qty": 0.25
+        }
+      ]
     },
     {
       "id": "des-claras-aguacate",
@@ -42,7 +90,24 @@
       "calories": 250,
       "proteinG": 20,
       "lowSodium": true,
-      "homeCook": true
+      "homeCook": true,
+      "tags": [
+        "ligero"
+      ],
+      "ingredients": [
+        {
+          "productId": "huevos",
+          "qty": 3
+        },
+        {
+          "productId": "aguacate",
+          "qty": 0.25
+        },
+        {
+          "productId": "tomate",
+          "qty": 0.2
+        }
+      ]
     },
     {
       "id": "des-atun-pan",
@@ -52,7 +117,21 @@
       "calories": 280,
       "proteinG": 24,
       "lowSodium": false,
-      "notes": "Enjuaga el atún para bajar sodio."
+      "notes": "Enjuaga el atún para bajar sodio.",
+      "ingredients": [
+        {
+          "productId": "atun_agua",
+          "qty": 1
+        },
+        {
+          "productId": "pan_integral",
+          "qty": 1
+        },
+        {
+          "productId": "pepino",
+          "qty": 0.5
+        }
+      ]
     },
     {
       "id": "des-huevos-queso",
@@ -62,7 +141,24 @@
       "calories": 320,
       "proteinG": 22,
       "lowSodium": false,
-      "homeCook": true
+      "homeCook": true,
+      "tags": [
+        "criollo"
+      ],
+      "ingredients": [
+        {
+          "productId": "huevos",
+          "qty": 2
+        },
+        {
+          "productId": "queso_freir_light",
+          "qty": 0.08
+        },
+        {
+          "productId": "cafe",
+          "qty": 1
+        }
+      ]
     },
     {
       "id": "des-batida-proteina",
@@ -71,9 +167,265 @@
       "portion": "1 scoop en agua + ½ guineo. Si vas al gym temprano.",
       "calories": 250,
       "proteinG": 26,
-      "lowSodium": true
+      "lowSodium": true,
+      "tags": [
+        "ligero"
+      ],
+      "ingredients": [
+        {
+          "productId": "proteina",
+          "qty": 1
+        },
+        {
+          "productId": "guineo",
+          "qty": 0.5
+        }
+      ]
     },
-
+    {
+      "id": "des-arepa-huevo",
+      "group": "desayuno",
+      "name": "Arepa de maíz + huevo",
+      "portion": "1 arepa al horno (no frita) + 1 huevo. Café negro.",
+      "calories": 310,
+      "proteinG": 14,
+      "lowSodium": true,
+      "homeCook": true,
+      "tags": [
+        "criollo"
+      ],
+      "ingredients": [
+        {
+          "productId": "harina_maiz",
+          "qty": 0.15
+        },
+        {
+          "productId": "huevos",
+          "qty": 1
+        },
+        {
+          "productId": "cafe",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": "des-pan-queso-tomate",
+      "group": "desayuno",
+      "name": "Pan integral + queso blanco + tomate",
+      "portion": "2 rebanadas + 1 dedo de queso blanco + rodajas de tomate.",
+      "calories": 290,
+      "proteinG": 16,
+      "lowSodium": false,
+      "tags": [
+        "ligero"
+      ],
+      "ingredients": [
+        {
+          "productId": "pan_integral",
+          "qty": 2
+        },
+        {
+          "productId": "queso_blanco",
+          "qty": 0.1
+        },
+        {
+          "productId": "tomate",
+          "qty": 0.2
+        }
+      ]
+    },
+    {
+      "id": "des-avena-clara",
+      "group": "desayuno",
+      "name": "Avena + clara + canela",
+      "portion": "1 taza avena + 2 claras revueltas. Sin azúcar.",
+      "calories": 300,
+      "proteinG": 20,
+      "lowSodium": true,
+      "homeCook": true,
+      "tags": [
+        "ligero"
+      ],
+      "ingredients": [
+        {
+          "productId": "avena",
+          "qty": 0.12
+        },
+        {
+          "productId": "huevos",
+          "qty": 2
+        },
+        {
+          "productId": "canela",
+          "qty": 1
+        },
+        {
+          "productId": "leche_desc",
+          "qty": 0.15
+        }
+      ]
+    },
+    {
+      "id": "des-yuca-huevo",
+      "group": "desayuno",
+      "name": "Yuca hervida + huevo + aguacate",
+      "portion": "1 puño de yuca + 2 huevos + ¼ aguacate. Sin frito.",
+      "calories": 400,
+      "proteinG": 18,
+      "lowSodium": true,
+      "homeCook": true,
+      "tags": [
+        "criollo"
+      ],
+      "ingredients": [
+        {
+          "productId": "yuca",
+          "qty": 0.5
+        },
+        {
+          "productId": "huevos",
+          "qty": 2
+        },
+        {
+          "productId": "aguacate",
+          "qty": 0.25
+        }
+      ]
+    },
+    {
+      "id": "des-guineitos-huevo",
+      "group": "desayuno",
+      "name": "Guineítos verdes guisados + huevo",
+      "portion": "1 taza guineítos (poco aceite) + 2 huevos. Lun/jue en casa.",
+      "calories": 390,
+      "proteinG": 16,
+      "lowSodium": false,
+      "homeCook": true,
+      "tags": [
+        "criollo"
+      ],
+      "ingredients": [
+        {
+          "productId": "guineitos",
+          "qty": 0.5
+        },
+        {
+          "productId": "huevos",
+          "qty": 2
+        },
+        {
+          "productId": "cebolla",
+          "qty": 0.1
+        },
+        {
+          "productId": "aceite_oliva",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": "des-batata-yogurt",
+      "group": "desayuno",
+      "name": "Batata asada + yogurt griego",
+      "portion": "1 batata mediana al horno + ½ vaso de griego.",
+      "calories": 270,
+      "proteinG": 12,
+      "lowSodium": true,
+      "tags": [
+        "ligero"
+      ],
+      "ingredients": [
+        {
+          "productId": "batata",
+          "qty": 0.4
+        },
+        {
+          "productId": "yogurt_griego",
+          "qty": 0.5
+        }
+      ]
+    },
+    {
+      "id": "des-mangu-huevo",
+      "group": "desayuno",
+      "name": "Mangú light + huevo (sin salami)",
+      "portion": "1 puño de mangú + 2 huevos. Cebolla poquita. Nada de salami ni queso frito extra.",
+      "calories": 420,
+      "proteinG": 18,
+      "lowSodium": false,
+      "homeCook": true,
+      "tags": [
+        "criollo"
+      ],
+      "notes": "Porción controlada. Hipertensión: poco sal en el plátano.",
+      "ingredients": [
+        {
+          "productId": "platano",
+          "qty": 1.5
+        },
+        {
+          "productId": "huevos",
+          "qty": 2
+        },
+        {
+          "productId": "cebolla",
+          "qty": 0.15
+        },
+        {
+          "productId": "aceite_oliva",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": "des-requeson-papaya",
+      "group": "desayuno",
+      "name": "Requesón + papaya",
+      "portion": "¾ taza requesón + palma de papaya. Rápido, sin fogón.",
+      "calories": 210,
+      "proteinG": 18,
+      "lowSodium": true,
+      "tags": [
+        "ligero"
+      ],
+      "ingredients": [
+        {
+          "productId": "requeson",
+          "qty": 0.4
+        },
+        {
+          "productId": "papaya",
+          "qty": 0.3
+        }
+      ]
+    },
+    {
+      "id": "des-avena-chia",
+      "group": "desayuno",
+      "name": "Avena overnight + chía",
+      "portion": "1 taza avena remojada en leche descremada + 1 cda chía. Dejar en nevera.",
+      "calories": 300,
+      "proteinG": 13,
+      "lowSodium": true,
+      "tags": [
+        "ligero"
+      ],
+      "ingredients": [
+        {
+          "productId": "avena",
+          "qty": 0.12
+        },
+        {
+          "productId": "leche_desc",
+          "qty": 0.25
+        },
+        {
+          "productId": "chia",
+          "qty": 1
+        }
+      ]
+    },
     {
       "id": "alm-pollo-arroz-habichuelas",
       "group": "almuerzo",
@@ -83,7 +435,40 @@
       "proteinG": 42,
       "lowSodium": false,
       "homeCook": true,
-      "notes": "Guiso con ajo y orégano, sin cubito. Almuerzo más grande del día."
+      "tags": [
+        "criollo"
+      ],
+      "notes": "Guiso con ajo y orégano, sin cubito. Almuerzo más grande del día.",
+      "ingredients": [
+        {
+          "productId": "pechuga_pollo",
+          "qty": 0.45
+        },
+        {
+          "productId": "arroz_blanco",
+          "qty": 0.25
+        },
+        {
+          "productId": "habichuelas",
+          "qty": 0.15
+        },
+        {
+          "productId": "lechuga",
+          "qty": 0.4
+        },
+        {
+          "productId": "tomate",
+          "qty": 0.2
+        },
+        {
+          "productId": "ajo",
+          "qty": 0.2
+        },
+        {
+          "productId": "oregano",
+          "qty": 1
+        }
+      ]
     },
     {
       "id": "alm-pescado-plancha",
@@ -93,7 +478,29 @@
       "calories": 450,
       "proteinG": 38,
       "lowSodium": true,
-      "homeCook": true
+      "homeCook": true,
+      "tags": [
+        "criollo",
+        "ligero"
+      ],
+      "ingredients": [
+        {
+          "productId": "tilapia",
+          "qty": 0.45
+        },
+        {
+          "productId": "yuca",
+          "qty": 0.4
+        },
+        {
+          "productId": "lechuga",
+          "qty": 0.4
+        },
+        {
+          "productId": "limon",
+          "qty": 1
+        }
+      ]
     },
     {
       "id": "alm-moro-controlado",
@@ -103,7 +510,28 @@
       "calories": 620,
       "proteinG": 40,
       "lowSodium": false,
-      "homeCook": true
+      "homeCook": true,
+      "tags": [
+        "criollo"
+      ],
+      "ingredients": [
+        {
+          "productId": "arroz_blanco",
+          "qty": 0.3
+        },
+        {
+          "productId": "habichuelas",
+          "qty": 0.15
+        },
+        {
+          "productId": "pechuga_pollo",
+          "qty": 0.45
+        },
+        {
+          "productId": "ensalada_bolsa",
+          "qty": 0.5
+        }
+      ]
     },
     {
       "id": "alm-sancocho-porcion",
@@ -114,7 +542,36 @@
       "proteinG": 32,
       "lowSodium": false,
       "homeCook": true,
-      "notes": "Aprox. Un plato, no dos. Hipertensión: poco sazón."
+      "tags": [
+        "criollo"
+      ],
+      "notes": "Aprox. Un plato, no dos. Hipertensión: poco sazón.",
+      "ingredients": [
+        {
+          "productId": "pechuga_pollo",
+          "qty": 0.3
+        },
+        {
+          "productId": "res_magra",
+          "qty": 0.15
+        },
+        {
+          "productId": "yuca",
+          "qty": 0.25
+        },
+        {
+          "productId": "platano",
+          "qty": 0.5
+        },
+        {
+          "productId": "ajo",
+          "qty": 0.3
+        },
+        {
+          "productId": "oregano",
+          "qty": 1
+        }
+      ]
     },
     {
       "id": "alm-pollo-asado-nacional",
@@ -123,7 +580,21 @@
       "portion": "Pechuga o muslo sin piel (palma) + ensalada bolsa + ½ taza arroz.",
       "calories": 480,
       "proteinG": 40,
-      "lowSodium": false
+      "lowSodium": false,
+      "ingredients": [
+        {
+          "productId": "pollo_asado",
+          "qty": 0.35
+        },
+        {
+          "productId": "ensalada_bolsa",
+          "qty": 1
+        },
+        {
+          "productId": "arroz_blanco",
+          "qty": 0.15
+        }
+      ]
     },
     {
       "id": "alm-atun-ensalada",
@@ -132,7 +603,32 @@
       "portion": "1 lata escurrida + plato de lechuga/tomate + ¼ aguacate + 1 tostón máximo.",
       "calories": 420,
       "proteinG": 35,
-      "lowSodium": false
+      "lowSodium": false,
+      "tags": [
+        "ligero"
+      ],
+      "ingredients": [
+        {
+          "productId": "atun_agua",
+          "qty": 1
+        },
+        {
+          "productId": "lechuga",
+          "qty": 0.5
+        },
+        {
+          "productId": "tomate",
+          "qty": 0.2
+        },
+        {
+          "productId": "aguacate",
+          "qty": 0.25
+        },
+        {
+          "productId": "platano",
+          "qty": 0.3
+        }
+      ]
     },
     {
       "id": "alm-res-magra",
@@ -142,7 +638,32 @@
       "calories": 560,
       "proteinG": 38,
       "lowSodium": false,
-      "homeCook": true
+      "homeCook": true,
+      "tags": [
+        "criollo"
+      ],
+      "ingredients": [
+        {
+          "productId": "res_magra",
+          "qty": 0.4
+        },
+        {
+          "productId": "arroz_blanco",
+          "qty": 0.15
+        },
+        {
+          "productId": "lechuga",
+          "qty": 0.4
+        },
+        {
+          "productId": "tomate",
+          "qty": 0.2
+        },
+        {
+          "productId": "cebolla",
+          "qty": 0.15
+        }
+      ]
     },
     {
       "id": "alm-ensalada-pollo-yogurt",
@@ -152,9 +673,382 @@
       "calories": 430,
       "proteinG": 36,
       "lowSodium": true,
-      "homeCook": true
+      "homeCook": true,
+      "tags": [
+        "ligero"
+      ],
+      "ingredients": [
+        {
+          "productId": "pechuga_pollo",
+          "qty": 0.4
+        },
+        {
+          "productId": "yogurt_griego",
+          "qty": 0.4
+        },
+        {
+          "productId": "apio",
+          "qty": 0.3
+        },
+        {
+          "productId": "pepino",
+          "qty": 0.5
+        },
+        {
+          "productId": "tostadas",
+          "qty": 0.15
+        }
+      ]
     },
-
+    {
+      "id": "alm-pechuga-arroz-int",
+      "group": "almuerzo",
+      "name": "Pechuga + arroz integral + ensalada",
+      "portion": "Pechuga palma + 1 taza arroz integral + plato de ensalada.",
+      "calories": 540,
+      "proteinG": 44,
+      "lowSodium": true,
+      "homeCook": true,
+      "ingredients": [
+        {
+          "productId": "pechuga_pollo",
+          "qty": 0.5
+        },
+        {
+          "productId": "arroz_integral",
+          "qty": 0.25
+        },
+        {
+          "productId": "ensalada_bolsa",
+          "qty": 0.5
+        },
+        {
+          "productId": "limon",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": "alm-dorado-horno",
+      "group": "almuerzo",
+      "name": "Dorado al horno + plátano + ensalada",
+      "portion": "Filete palma de dorado + 1 plátano al horno (no frito) + ensalada.",
+      "calories": 490,
+      "proteinG": 40,
+      "lowSodium": true,
+      "homeCook": true,
+      "tags": [
+        "criollo"
+      ],
+      "ingredients": [
+        {
+          "productId": "dorado",
+          "qty": 0.45
+        },
+        {
+          "productId": "platano",
+          "qty": 1
+        },
+        {
+          "productId": "lechuga",
+          "qty": 0.4
+        },
+        {
+          "productId": "limon",
+          "qty": 2
+        }
+      ]
+    },
+    {
+      "id": "alm-tilapia-yuca",
+      "group": "almuerzo",
+      "name": "Tilapia + yuca + ensalada",
+      "portion": "Filete palma + 1 puño de yuca hervida + ensalada. Limón, no salsa.",
+      "calories": 460,
+      "proteinG": 38,
+      "lowSodium": true,
+      "homeCook": true,
+      "tags": [
+        "ligero"
+      ],
+      "ingredients": [
+        {
+          "productId": "tilapia",
+          "qty": 0.45
+        },
+        {
+          "productId": "yuca",
+          "qty": 0.45
+        },
+        {
+          "productId": "ensalada_bolsa",
+          "qty": 0.5
+        },
+        {
+          "productId": "limon",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": "alm-habichuelas-pollo",
+      "group": "almuerzo",
+      "name": "Habichuelas guisadas + arroz integral + pollo",
+      "portion": "½ taza habichuelas + 1 taza arroz integral + pechuga palma.",
+      "calories": 570,
+      "proteinG": 42,
+      "lowSodium": false,
+      "homeCook": true,
+      "tags": [
+        "criollo"
+      ],
+      "ingredients": [
+        {
+          "productId": "habichuelas",
+          "qty": 0.2
+        },
+        {
+          "productId": "arroz_integral",
+          "qty": 0.25
+        },
+        {
+          "productId": "pechuga_pollo",
+          "qty": 0.45
+        },
+        {
+          "productId": "ajo",
+          "qty": 0.2
+        },
+        {
+          "productId": "oregano",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": "alm-cerdo-platano",
+      "group": "almuerzo",
+      "name": "Cerdo magro a la plancha + plátano hervido",
+      "portion": "Lomo palma + 1 plátano hervido + ensalada. Quita grasa visible.",
+      "calories": 530,
+      "proteinG": 36,
+      "lowSodium": true,
+      "homeCook": true,
+      "tags": [
+        "criollo"
+      ],
+      "ingredients": [
+        {
+          "productId": "cerdo_magro",
+          "qty": 0.4
+        },
+        {
+          "productId": "platano",
+          "qty": 1
+        },
+        {
+          "productId": "lechuga",
+          "qty": 0.4
+        },
+        {
+          "productId": "tomate",
+          "qty": 0.2
+        }
+      ]
+    },
+    {
+      "id": "alm-moro-guandules-pescado",
+      "group": "almuerzo",
+      "name": "Moro de guandules + pescado",
+      "portion": "1 taza moro de guandules + filete palma. Lun/jue.",
+      "calories": 600,
+      "proteinG": 38,
+      "lowSodium": false,
+      "homeCook": true,
+      "tags": [
+        "criollo"
+      ],
+      "ingredients": [
+        {
+          "productId": "arroz_blanco",
+          "qty": 0.28
+        },
+        {
+          "productId": "guandules",
+          "qty": 0.5
+        },
+        {
+          "productId": "tilapia",
+          "qty": 0.4
+        },
+        {
+          "productId": "ajo",
+          "qty": 0.2
+        }
+      ]
+    },
+    {
+      "id": "alm-pollo-batata",
+      "group": "almuerzo",
+      "name": "Pollo al horno + batata + brócoli",
+      "portion": "Pechuga palma + 1 puño de batata + brócoli a gusto.",
+      "calories": 500,
+      "proteinG": 42,
+      "lowSodium": true,
+      "homeCook": true,
+      "tags": [
+        "ligero"
+      ],
+      "ingredients": [
+        {
+          "productId": "pechuga_pollo",
+          "qty": 0.5
+        },
+        {
+          "productId": "batata",
+          "qty": 0.4
+        },
+        {
+          "productId": "brocoli",
+          "qty": 0.4
+        },
+        {
+          "productId": "aceite_oliva",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": "alm-atun-pan",
+      "group": "almuerzo",
+      "name": "Ensalada de atún + pan integral",
+      "portion": "1 lata atún + ensalada + 2 rebanadas integrales. Sin mayo.",
+      "calories": 410,
+      "proteinG": 34,
+      "lowSodium": false,
+      "tags": [
+        "ligero"
+      ],
+      "ingredients": [
+        {
+          "productId": "atun_agua",
+          "qty": 1
+        },
+        {
+          "productId": "pan_integral",
+          "qty": 2
+        },
+        {
+          "productId": "lechuga",
+          "qty": 0.4
+        },
+        {
+          "productId": "tomate",
+          "qty": 0.2
+        },
+        {
+          "productId": "limon",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": "alm-res-mechada",
+      "group": "almuerzo",
+      "name": "Carne mechada magra + ensalada",
+      "portion": "Res desmechada palma + ½ taza arroz + ensalada. Sin cubito.",
+      "calories": 550,
+      "proteinG": 40,
+      "lowSodium": false,
+      "homeCook": true,
+      "tags": [
+        "criollo"
+      ],
+      "ingredients": [
+        {
+          "productId": "res_magra",
+          "qty": 0.45
+        },
+        {
+          "productId": "arroz_blanco",
+          "qty": 0.15
+        },
+        {
+          "productId": "pimiento",
+          "qty": 0.5
+        },
+        {
+          "productId": "cebolla",
+          "qty": 0.15
+        },
+        {
+          "productId": "ensalada_bolsa",
+          "qty": 0.4
+        }
+      ]
+    },
+    {
+      "id": "alm-locrio-pollo",
+      "group": "almuerzo",
+      "name": "Locrio de pollo (porción)",
+      "portion": "1 taza locrio (no torre) + ensalada grande. Lun/jue.",
+      "calories": 590,
+      "proteinG": 34,
+      "lowSodium": false,
+      "homeCook": true,
+      "tags": [
+        "criollo"
+      ],
+      "ingredients": [
+        {
+          "productId": "arroz_blanco",
+          "qty": 0.3
+        },
+        {
+          "productId": "pechuga_pollo",
+          "qty": 0.35
+        },
+        {
+          "productId": "pimiento",
+          "qty": 0.3
+        },
+        {
+          "productId": "ensalada_bolsa",
+          "qty": 0.5
+        }
+      ]
+    },
+    {
+      "id": "alm-guineitos-pechuga",
+      "group": "almuerzo",
+      "name": "Guineítos + pechuga a la plancha",
+      "portion": "1 taza guineítos hervidos o al horno + pechuga palma + ensalada.",
+      "calories": 510,
+      "proteinG": 40,
+      "lowSodium": true,
+      "homeCook": true,
+      "tags": [
+        "criollo"
+      ],
+      "ingredients": [
+        {
+          "productId": "guineitos",
+          "qty": 0.5
+        },
+        {
+          "productId": "pechuga_pollo",
+          "qty": 0.45
+        },
+        {
+          "productId": "lechuga",
+          "qty": 0.4
+        },
+        {
+          "productId": "limon",
+          "qty": 1
+        }
+      ]
+    },
     {
       "id": "cen-pescado-horno",
       "group": "cena",
@@ -163,7 +1057,25 @@
       "calories": 380,
       "proteinG": 36,
       "lowSodium": true,
-      "homeCook": true
+      "homeCook": true,
+      "tags": [
+        "criollo",
+        "ligero"
+      ],
+      "ingredients": [
+        {
+          "productId": "dorado",
+          "qty": 0.4
+        },
+        {
+          "productId": "brocoli",
+          "qty": 0.4
+        },
+        {
+          "productId": "limon",
+          "qty": 1
+        }
+      ]
     },
     {
       "id": "cen-pechuga-vegetales",
@@ -173,7 +1085,28 @@
       "calories": 400,
       "proteinG": 40,
       "lowSodium": true,
-      "homeCook": true
+      "homeCook": true,
+      "tags": [
+        "criollo"
+      ],
+      "ingredients": [
+        {
+          "productId": "pechuga_pollo",
+          "qty": 0.4
+        },
+        {
+          "productId": "pimiento",
+          "qty": 0.5
+        },
+        {
+          "productId": "brocoli",
+          "qty": 0.3
+        },
+        {
+          "productId": "aceite_oliva",
+          "qty": 1
+        }
+      ]
     },
     {
       "id": "cen-tortilla-vegetales",
@@ -183,7 +1116,32 @@
       "calories": 320,
       "proteinG": 20,
       "lowSodium": true,
-      "homeCook": true
+      "homeCook": true,
+      "tags": [
+        "ligero"
+      ],
+      "ingredients": [
+        {
+          "productId": "huevos",
+          "qty": 3
+        },
+        {
+          "productId": "tomate",
+          "qty": 0.2
+        },
+        {
+          "productId": "cebolla",
+          "qty": 0.1
+        },
+        {
+          "productId": "pimiento",
+          "qty": 0.4
+        },
+        {
+          "productId": "lechuga",
+          "qty": 0.3
+        }
+      ]
     },
     {
       "id": "cen-sopa-pollo",
@@ -193,7 +1151,28 @@
       "calories": 360,
       "proteinG": 28,
       "lowSodium": false,
-      "homeCook": true
+      "homeCook": true,
+      "tags": [
+        "criollo"
+      ],
+      "ingredients": [
+        {
+          "productId": "pechuga_pollo",
+          "qty": 0.3
+        },
+        {
+          "productId": "yuca",
+          "qty": 0.25
+        },
+        {
+          "productId": "zanahoria",
+          "qty": 0.2
+        },
+        {
+          "productId": "ajo",
+          "qty": 0.2
+        }
+      ]
     },
     {
       "id": "cen-ensalada-atun-huevo",
@@ -202,7 +1181,32 @@
       "portion": "Plato lleno de vegetales + ½ lata atún + 1 huevo. Limón, no aderezo cremoso.",
       "calories": 350,
       "proteinG": 32,
-      "lowSodium": false
+      "lowSodium": false,
+      "tags": [
+        "ligero"
+      ],
+      "ingredients": [
+        {
+          "productId": "atun_agua",
+          "qty": 0.5
+        },
+        {
+          "productId": "huevos",
+          "qty": 1
+        },
+        {
+          "productId": "lechuga",
+          "qty": 0.5
+        },
+        {
+          "productId": "tomate",
+          "qty": 0.2
+        },
+        {
+          "productId": "limon",
+          "qty": 1
+        }
+      ]
     },
     {
       "id": "cen-pollo-medio-arroz",
@@ -212,7 +1216,24 @@
       "calories": 420,
       "proteinG": 35,
       "lowSodium": false,
-      "homeCook": true
+      "homeCook": true,
+      "tags": [
+        "criollo"
+      ],
+      "ingredients": [
+        {
+          "productId": "pechuga_pollo",
+          "qty": 0.4
+        },
+        {
+          "productId": "arroz_blanco",
+          "qty": 0.12
+        },
+        {
+          "productId": "ensalada_bolsa",
+          "qty": 0.4
+        }
+      ]
     },
     {
       "id": "cen-omelette-claras",
@@ -222,9 +1243,326 @@
       "calories": 180,
       "proteinG": 22,
       "lowSodium": true,
-      "homeCook": true
+      "homeCook": true,
+      "tags": [
+        "ligero"
+      ],
+      "ingredients": [
+        {
+          "productId": "huevos",
+          "qty": 4
+        },
+        {
+          "productId": "champinon",
+          "qty": 0.4
+        },
+        {
+          "productId": "tomate",
+          "qty": 0.2
+        }
+      ]
     },
-
+    {
+      "id": "cen-sopa-habichuelas",
+      "group": "cena",
+      "name": "Sopa de habichuelas",
+      "portion": "1 plato hondo, más caldo que grano. Lun/jue.",
+      "calories": 340,
+      "proteinG": 18,
+      "lowSodium": false,
+      "homeCook": true,
+      "tags": [
+        "criollo"
+      ],
+      "ingredients": [
+        {
+          "productId": "habichuelas",
+          "qty": 0.2
+        },
+        {
+          "productId": "cebolla",
+          "qty": 0.1
+        },
+        {
+          "productId": "ajo",
+          "qty": 0.2
+        },
+        {
+          "productId": "oregano",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": "cen-pescado-vapor",
+      "group": "cena",
+      "name": "Pescado al vapor + vegetales",
+      "portion": "Tilapia palma + brócoli y zanahoria. Sin mantequilla.",
+      "calories": 360,
+      "proteinG": 36,
+      "lowSodium": true,
+      "homeCook": true,
+      "tags": [
+        "ligero"
+      ],
+      "ingredients": [
+        {
+          "productId": "tilapia",
+          "qty": 0.4
+        },
+        {
+          "productId": "brocoli",
+          "qty": 0.35
+        },
+        {
+          "productId": "zanahoria",
+          "qty": 0.2
+        },
+        {
+          "productId": "limon",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": "cen-lechuga-pollo",
+      "group": "cena",
+      "name": "Wrap de lechuga con pollo",
+      "portion": "Pechuga desmenuzada en hojas de lechuga + tomate. Sin pan.",
+      "calories": 280,
+      "proteinG": 32,
+      "lowSodium": true,
+      "tags": [
+        "ligero"
+      ],
+      "ingredients": [
+        {
+          "productId": "pechuga_pollo",
+          "qty": 0.35
+        },
+        {
+          "productId": "lechuga",
+          "qty": 0.6
+        },
+        {
+          "productId": "tomate",
+          "qty": 0.2
+        }
+      ]
+    },
+    {
+      "id": "cen-queso-ensalada",
+      "group": "cena",
+      "name": "Queso blanco + ensalada + tomate",
+      "portion": "2 dedos de queso blanco + plato de ensalada. Cena corta.",
+      "calories": 260,
+      "proteinG": 16,
+      "lowSodium": false,
+      "tags": [
+        "ligero"
+      ],
+      "ingredients": [
+        {
+          "productId": "queso_blanco",
+          "qty": 0.12
+        },
+        {
+          "productId": "ensalada_bolsa",
+          "qty": 0.6
+        },
+        {
+          "productId": "tomate",
+          "qty": 0.25
+        }
+      ]
+    },
+    {
+      "id": "cen-tilapia-ensalada",
+      "group": "cena",
+      "name": "Tilapia a la plancha + ensalada",
+      "portion": "Filete palma + ensalada. Limón y orégano, sin sal extra.",
+      "calories": 330,
+      "proteinG": 34,
+      "lowSodium": true,
+      "homeCook": true,
+      "tags": [
+        "ligero"
+      ],
+      "ingredients": [
+        {
+          "productId": "tilapia",
+          "qty": 0.4
+        },
+        {
+          "productId": "ensalada_bolsa",
+          "qty": 0.6
+        },
+        {
+          "productId": "limon",
+          "qty": 1
+        },
+        {
+          "productId": "oregano",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": "cen-yogurt-fruta",
+      "group": "cena",
+      "name": "Yogurt griego + fruta (cena ligera)",
+      "portion": "1 vaso griego + papaya o guineo. Si el almuerzo fue grande.",
+      "calories": 220,
+      "proteinG": 18,
+      "lowSodium": true,
+      "tags": [
+        "ligero"
+      ],
+      "ingredients": [
+        {
+          "productId": "yogurt_griego",
+          "qty": 1
+        },
+        {
+          "productId": "papaya",
+          "qty": 0.25
+        }
+      ]
+    },
+    {
+      "id": "cen-cerdo-vegetales",
+      "group": "cena",
+      "name": "Cerdo magro a la plancha + vegetales",
+      "portion": "Lomo palma + pimiento y brócoli. Quita grasa.",
+      "calories": 390,
+      "proteinG": 34,
+      "lowSodium": true,
+      "homeCook": true,
+      "tags": [
+        "criollo"
+      ],
+      "ingredients": [
+        {
+          "productId": "cerdo_magro",
+          "qty": 0.35
+        },
+        {
+          "productId": "pimiento",
+          "qty": 0.5
+        },
+        {
+          "productId": "brocoli",
+          "qty": 0.3
+        }
+      ]
+    },
+    {
+      "id": "cen-caldo-yuca",
+      "group": "cena",
+      "name": "Caldo de pollo + yuca",
+      "portion": "1 plato de caldo + 1 puño de yuca. Sin fritos.",
+      "calories": 340,
+      "proteinG": 24,
+      "lowSodium": false,
+      "homeCook": true,
+      "tags": [
+        "criollo"
+      ],
+      "ingredients": [
+        {
+          "productId": "pechuga_pollo",
+          "qty": 0.25
+        },
+        {
+          "productId": "yuca",
+          "qty": 0.35
+        },
+        {
+          "productId": "ajo",
+          "qty": 0.2
+        }
+      ]
+    },
+    {
+      "id": "cen-cesar-light",
+      "group": "cena",
+      "name": "Ensalada César light (pechuga)",
+      "portion": "Lechuga + pechuga palma + limón. Nada de aderezo cremoso ni crutones extra.",
+      "calories": 320,
+      "proteinG": 36,
+      "lowSodium": true,
+      "tags": [
+        "ligero"
+      ],
+      "ingredients": [
+        {
+          "productId": "pechuga_pollo",
+          "qty": 0.4
+        },
+        {
+          "productId": "lechuga",
+          "qty": 0.7
+        },
+        {
+          "productId": "limon",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": "cen-batata-pechuga",
+      "group": "cena",
+      "name": "Batata asada + pechuga",
+      "portion": "½ batata + pechuga palma + ensalada.",
+      "calories": 400,
+      "proteinG": 38,
+      "lowSodium": true,
+      "homeCook": true,
+      "tags": [
+        "criollo"
+      ],
+      "ingredients": [
+        {
+          "productId": "batata",
+          "qty": 0.35
+        },
+        {
+          "productId": "pechuga_pollo",
+          "qty": 0.4
+        },
+        {
+          "productId": "ensalada_bolsa",
+          "qty": 0.4
+        }
+      ]
+    },
+    {
+      "id": "cen-moro-ensalada",
+      "group": "cena",
+      "name": "Moro leftover (½ taza) + ensalada",
+      "portion": "Medio puño de moro del almuerzo + plato de ensalada. No segunda carne frita.",
+      "calories": 310,
+      "proteinG": 12,
+      "lowSodium": false,
+      "homeCook": true,
+      "tags": [
+        "criollo"
+      ],
+      "ingredients": [
+        {
+          "productId": "arroz_blanco",
+          "qty": 0.12
+        },
+        {
+          "productId": "habichuelas",
+          "qty": 0.08
+        },
+        {
+          "productId": "ensalada_bolsa",
+          "qty": 0.5
+        }
+      ]
+    },
     {
       "id": "mer-yogurt",
       "group": "merienda",
@@ -232,7 +1570,16 @@
       "portion": "1 vaso (Nacional). Pre-gym o entre comidas.",
       "calories": 120,
       "proteinG": 15,
-      "lowSodium": true
+      "lowSodium": true,
+      "tags": [
+        "ligero"
+      ],
+      "ingredients": [
+        {
+          "productId": "yogurt_griego",
+          "qty": 1
+        }
+      ]
     },
     {
       "id": "mer-fruta-almendras",
@@ -241,7 +1588,20 @@
       "portion": "1 manzana o guineo + 1 puñado pequeño (10–12) de almendras.",
       "calories": 220,
       "proteinG": 6,
-      "lowSodium": true
+      "lowSodium": true,
+      "tags": [
+        "ligero"
+      ],
+      "ingredients": [
+        {
+          "productId": "manzana",
+          "qty": 1
+        },
+        {
+          "productId": "almendras",
+          "qty": 1
+        }
+      ]
     },
     {
       "id": "mer-proteina-agua",
@@ -250,7 +1610,16 @@
       "portion": "1 scoop. Ideal 30–45 min antes del gym.",
       "calories": 130,
       "proteinG": 25,
-      "lowSodium": true
+      "lowSodium": true,
+      "tags": [
+        "ligero"
+      ],
+      "ingredients": [
+        {
+          "productId": "proteina",
+          "qty": 1
+        }
+      ]
     },
     {
       "id": "mer-queso-pepino",
@@ -259,7 +1628,20 @@
       "portion": "2 dedos de queso fresco (pide bajo en sal) + pepino a gusto.",
       "calories": 160,
       "proteinG": 12,
-      "lowSodium": false
+      "lowSodium": false,
+      "tags": [
+        "criollo"
+      ],
+      "ingredients": [
+        {
+          "productId": "queso_blanco",
+          "qty": 0.1
+        },
+        {
+          "productId": "pepino",
+          "qty": 1
+        }
+      ]
     },
     {
       "id": "mer-cafe-pan",
@@ -268,7 +1650,20 @@
       "portion": "1 taza café negro + 1 rebanada. Si hay ansiedad de picar.",
       "calories": 110,
       "proteinG": 4,
-      "lowSodium": true
+      "lowSodium": true,
+      "tags": [
+        "criollo"
+      ],
+      "ingredients": [
+        {
+          "productId": "cafe",
+          "qty": 1
+        },
+        {
+          "productId": "pan_integral",
+          "qty": 1
+        }
+      ]
     },
     {
       "id": "mer-huevos-duros",
@@ -277,7 +1672,16 @@
       "portion": "2 huevos. Fácil de llevar.",
       "calories": 140,
       "proteinG": 12,
-      "lowSodium": true
+      "lowSodium": true,
+      "tags": [
+        "criollo"
+      ],
+      "ingredients": [
+        {
+          "productId": "huevos",
+          "qty": 2
+        }
+      ]
     },
     {
       "id": "mer-zanahoria-hummus",
@@ -286,9 +1690,137 @@
       "portion": "Zanahoria a gusto + 2 cucharadas de hummus.",
       "calories": 150,
       "proteinG": 5,
-      "lowSodium": false
+      "lowSodium": false,
+      "tags": [
+        "ligero"
+      ],
+      "ingredients": [
+        {
+          "productId": "zanahoria",
+          "qty": 0.3
+        },
+        {
+          "productId": "hummus",
+          "qty": 0.15
+        }
+      ]
     },
-
+    {
+      "id": "mer-guineo",
+      "group": "merienda",
+      "name": "Guineo",
+      "portion": "1 guineo mediano. Pre-gym fácil.",
+      "calories": 105,
+      "proteinG": 1,
+      "lowSodium": true,
+      "ingredients": [
+        {
+          "productId": "guineo",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": "mer-papaya",
+      "group": "merienda",
+      "name": "Papaya",
+      "portion": "1 taza (palma grande). Hidrata y llena.",
+      "calories": 80,
+      "proteinG": 1,
+      "lowSodium": true,
+      "ingredients": [
+        {
+          "productId": "papaya",
+          "qty": 0.3
+        }
+      ]
+    },
+    {
+      "id": "mer-atun-pouch",
+      "group": "merienda",
+      "name": "Atún en agua (lata chica)",
+      "portion": "½–1 lata escurrida. Enjuaga para bajar sodio.",
+      "calories": 90,
+      "proteinG": 18,
+      "lowSodium": false,
+      "ingredients": [
+        {
+          "productId": "atun_agua",
+          "qty": 0.6
+        }
+      ]
+    },
+    {
+      "id": "mer-requeson",
+      "group": "merienda",
+      "name": "Requesón",
+      "portion": "½ taza. Proteína fría.",
+      "calories": 110,
+      "proteinG": 14,
+      "lowSodium": true,
+      "ingredients": [
+        {
+          "productId": "requeson",
+          "qty": 0.3
+        }
+      ]
+    },
+    {
+      "id": "mer-manzana",
+      "group": "merienda",
+      "name": "Manzana",
+      "portion": "1 unidad. Si pica entre comidas.",
+      "calories": 95,
+      "proteinG": 0.5,
+      "lowSodium": true,
+      "ingredients": [
+        {
+          "productId": "manzana",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": "mer-galletas-queso",
+      "group": "merienda",
+      "name": "Galletas de arroz + queso blanco",
+      "portion": "4 galletas + 1 dedo de queso.",
+      "calories": 170,
+      "proteinG": 8,
+      "lowSodium": false,
+      "ingredients": [
+        {
+          "productId": "galletas_arroz",
+          "qty": 0.2
+        },
+        {
+          "productId": "queso_blanco",
+          "qty": 0.06
+        }
+      ]
+    },
+    {
+      "id": "mer-batida-cafe",
+      "group": "merienda",
+      "name": "Batida de café + proteína",
+      "portion": "1 scoop + café frío sin azúcar. Pre-gym.",
+      "calories": 140,
+      "proteinG": 25,
+      "lowSodium": true,
+      "tags": [
+        "ligero"
+      ],
+      "ingredients": [
+        {
+          "productId": "proteina",
+          "qty": 1
+        },
+        {
+          "productId": "cafe",
+          "qty": 1
+        }
+      ]
+    },
     {
       "id": "beb-agua",
       "group": "bebidas",
@@ -296,7 +1828,13 @@
       "portion": "Vaso o botella, todo el día. Primero esto.",
       "calories": 0,
       "proteinG": 0,
-      "lowSodium": true
+      "lowSodium": true,
+      "ingredients": [
+        {
+          "productId": "agua",
+          "qty": 2
+        }
+      ]
     },
     {
       "id": "beb-cafe-negro",
@@ -305,7 +1843,13 @@
       "portion": "Taza, sin azúcar. El de siempre.",
       "calories": 5,
       "proteinG": 0,
-      "lowSodium": true
+      "lowSodium": true,
+      "ingredients": [
+        {
+          "productId": "cafe",
+          "qty": 1
+        }
+      ]
     },
     {
       "id": "beb-cafe-leche",
@@ -314,7 +1858,17 @@
       "portion": "Taza, sin azúcar. Un chorro de leche.",
       "calories": 40,
       "proteinG": 4,
-      "lowSodium": true
+      "lowSodium": true,
+      "ingredients": [
+        {
+          "productId": "cafe",
+          "qty": 1
+        },
+        {
+          "productId": "leche_desc",
+          "qty": 0.08
+        }
+      ]
     },
     {
       "id": "beb-te",
@@ -323,7 +1877,13 @@
       "portion": "Taza, sin azúcar.",
       "calories": 2,
       "proteinG": 0,
-      "lowSodium": true
+      "lowSodium": true,
+      "ingredients": [
+        {
+          "productId": "te",
+          "qty": 1
+        }
+      ]
     },
     {
       "id": "beb-agua-limon",
@@ -332,7 +1892,17 @@
       "portion": "Jarra. Sustituto del jugo.",
       "calories": 4,
       "proteinG": 0,
-      "lowSodium": true
+      "lowSodium": true,
+      "ingredients": [
+        {
+          "productId": "agua",
+          "qty": 2
+        },
+        {
+          "productId": "limon",
+          "qty": 2
+        }
+      ]
     },
     {
       "id": "beb-soda-diet",
@@ -341,7 +1911,13 @@
       "portion": "Lata o vaso. Mejor que refresco regular.",
       "calories": 0,
       "proteinG": 0,
-      "lowSodium": false
+      "lowSodium": false,
+      "ingredients": [
+        {
+          "productId": "soda_diet",
+          "qty": 1
+        }
+      ]
     },
     {
       "id": "beb-leche-desc",
@@ -350,9 +1926,14 @@
       "portion": "1 vaso (8 oz).",
       "calories": 90,
       "proteinG": 8,
-      "lowSodium": true
+      "lowSodium": true,
+      "ingredients": [
+        {
+          "productId": "leche_desc",
+          "qty": 0.25
+        }
+      ]
     },
-
     {
       "id": "alc-michelob-ultra",
       "group": "alcohol",
@@ -361,66 +1942,230 @@
       "calories": 95,
       "proteinG": 0.6,
       "carbsG": 2.6,
-      "lowSodium": true
+      "lowSodium": true,
+      "notes": "La más baja en kcal de las lights de Nacional. Máx. 2. Hipertensión: no todos los días.",
+      "ingredients": [
+        {
+          "productId": "michelob_ultra",
+          "qty": 1
+        }
+      ]
     },
     {
       "id": "alc-presidente-light",
       "group": "alcohol",
       "name": "Presidente Light",
-      "portion": "1 botella 12 oz. ~110 kcal (aprox.).",
+      "portion": "1 botella 12 oz. ~110 kcal, ~6 g carbs (aprox.).",
       "calories": 110,
       "proteinG": 1,
       "carbsG": 6,
-      "lowSodium": true
+      "lowSodium": true,
+      "notes": "Común en Nacional. Un poco más de carbs que Ultra. Máx. 2.",
+      "ingredients": [
+        {
+          "productId": "presidente_light",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": "alc-corona-light",
+      "group": "alcohol",
+      "name": "Corona Light",
+      "portion": "1 botella 12 oz. ~99 kcal, ~5 g carbs (aprox.).",
+      "calories": 99,
+      "proteinG": 1,
+      "carbsG": 5,
+      "lowSodium": true,
+      "notes": "Light de Nacional. Sin limón con sal en el pico.",
+      "ingredients": [
+        {
+          "productId": "corona_light",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": "alc-corona-premier",
+      "group": "alcohol",
+      "name": "Corona Premier",
+      "portion": "1 botella 12 oz. ~90 kcal, ~2.6 g carbs (aprox.).",
+      "calories": 90,
+      "proteinG": 1,
+      "carbsG": 2.6,
+      "lowSodium": true,
+      "notes": "Más baja que Corona Light. Máx. 2.",
+      "ingredients": [
+        {
+          "productId": "corona_premier",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": "alc-heineken-silver",
+      "group": "alcohol",
+      "name": "Heineken Silver",
+      "portion": "1 botella 12 oz. ~95 kcal, ~3 g carbs (aprox.).",
+      "calories": 95,
+      "proteinG": 1,
+      "carbsG": 3,
+      "lowSodium": true,
+      "notes": "Light de Heineken en Nacional. Máx. 2. Nada de mixers.",
+      "ingredients": [
+        {
+          "productId": "heineken_silver",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": "alc-bud-light",
+      "group": "alcohol",
+      "name": "Bud Light",
+      "portion": "1 botella 12 oz. ~110 kcal, ~6.6 g carbs (aprox.).",
+      "calories": 110,
+      "proteinG": 1,
+      "carbsG": 6.6,
+      "lowSodium": true,
+      "notes": "Más carbs que Ultra/Premier. Máx. 2.",
+      "ingredients": [
+        {
+          "productId": "bud_light",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": "alc-light-beer",
+      "group": "alcohol",
+      "name": "Cerveza light (genérica Nacional)",
+      "portion": "1 botella 12 oz. ~99 kcal (aprox.).",
+      "calories": 99,
+      "proteinG": 1,
+      "carbsG": 5,
+      "lowSodium": true,
+      "notes": "Si no hay Ultra: cualquier light. Evita regular, malta y chelada con sal.",
+      "ingredients": [
+        {
+          "productId": "corona_light",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": "alc-tequila-blanco",
+      "group": "alcohol",
+      "name": "Tequila blanco",
+      "portion": "Shot 1.5 oz (~97 kcal, 0 g carbs) + soda y limón.",
+      "calories": 97,
+      "proteinG": 0,
+      "carbsG": 0,
+      "lowSodium": true,
+      "notes": "Mejor con soda/limón, nunca mixers dulces (margarita, jugo). Hipertensión y peso: máx. 2.",
+      "ingredients": [
+        {
+          "productId": "tequila_blanco",
+          "qty": 0.06
+        },
+        {
+          "productId": "soda_diet",
+          "qty": 1
+        },
+        {
+          "productId": "limon",
+          "qty": 1
+        }
+      ]
     },
     {
       "id": "alc-vodka-soda",
       "group": "alcohol",
       "name": "Vodka con soda y limón",
-      "portion": "1.5 oz vodka + club soda + limón. Nunca con jugo ni refresco.",
+      "portion": "1.5 oz vodka + club soda + limón. ~97 kcal, 0 g carbs. Nunca con jugo ni refresco.",
       "calories": 97,
       "proteinG": 0,
-      "lowSodium": true
+      "carbsG": 0,
+      "lowSodium": true,
+      "notes": "Destilado + soda. Máx. 2. Hipertensión: no todos los días.",
+      "ingredients": [
+        {
+          "productId": "vodka",
+          "qty": 0.06
+        },
+        {
+          "productId": "soda_diet",
+          "qty": 1
+        },
+        {
+          "productId": "limon",
+          "qty": 1
+        }
+      ]
     },
     {
       "id": "alc-ron-soda",
       "group": "alcohol",
       "name": "Ron blanco con soda y limón",
-      "portion": "1.5 oz ron + soda + limón. No Cuba Libre con Coca.",
+      "portion": "1.5 oz ron + soda + limón. ~97 kcal, 0 g carbs. No Cuba Libre con Coca.",
       "calories": 97,
       "proteinG": 0,
-      "lowSodium": true
+      "carbsG": 0,
+      "lowSodium": true,
+      "notes": "Ron criollo sí, pero sin refresco. Máx. 2.",
+      "ingredients": [
+        {
+          "productId": "ron_blanco",
+          "qty": 0.06
+        },
+        {
+          "productId": "soda_diet",
+          "qty": 1
+        },
+        {
+          "productId": "limon",
+          "qty": 1
+        }
+      ]
     },
     {
       "id": "alc-vino-tinto",
       "group": "alcohol",
       "name": "Vino tinto",
-      "portion": "1 copa 5 oz (no llenar hasta arriba).",
+      "portion": "1 copa 5 oz (no llenar hasta arriba). ~125 kcal, ~4 g carbs.",
       "calories": 125,
       "proteinG": 0,
       "carbsG": 4,
-      "lowSodium": true
+      "lowSodium": true,
+      "notes": "Una copa, no la botella. Cuenta como 1 trago.",
+      "ingredients": [
+        {
+          "productId": "vino_tinto",
+          "qty": 0.2
+        }
+      ]
     },
     {
       "id": "alc-whisky-soda",
       "group": "alcohol",
       "name": "Whisky o bourbon con soda",
-      "portion": "1.5 oz + soda. Sin malta ni ginger ale azucarado.",
+      "portion": "1.5 oz + soda. ~105 kcal, 0 g carbs. Sin malta ni ginger ale azucarado.",
       "calories": 105,
       "proteinG": 0,
-      "lowSodium": true
+      "carbsG": 0,
+      "lowSodium": true,
+      "notes": "Destilado + soda. Máx. 2.",
+      "ingredients": [
+        {
+          "productId": "whisky",
+          "qty": 0.06
+        },
+        {
+          "productId": "soda_diet",
+          "qty": 1
+        }
+      ]
     },
-    {
-      "id": "alc-light-beer",
-      "group": "alcohol",
-      "name": "Cerveza light (tipo Corona Light)",
-      "portion": "1 botella 12 oz. ~99 kcal (aprox.).",
-      "calories": 99,
-      "proteinG": 1,
-      "carbsG": 5,
-      "lowSodium": true
-    },
-
     {
       "id": "fuera-bbq-parrilla",
       "group": "fuera",
@@ -437,7 +2182,17 @@
       "portion": "Pechuga sin piel + ensalada. No mayonesa ni pan de ajo.",
       "calories": 480,
       "proteinG": 38,
-      "lowSodium": false
+      "lowSodium": false,
+      "ingredients": [
+        {
+          "productId": "pollo_asado",
+          "qty": 0.4
+        },
+        {
+          "productId": "ensalada_bolsa",
+          "qty": 1
+        }
+      ]
     },
     {
       "id": "fuera-pescado-playa",
@@ -474,7 +2229,25 @@
       "portion": "Pan integral + pavo + vegetales. Sin queso extra ni aderezo cremoso. Agua.",
       "calories": 380,
       "proteinG": 28,
-      "lowSodium": false
+      "lowSodium": false,
+      "ingredients": [
+        {
+          "productId": "pan_integral",
+          "qty": 2
+        },
+        {
+          "productId": "pavo_deli",
+          "qty": 0.15
+        },
+        {
+          "productId": "lechuga",
+          "qty": 0.2
+        },
+        {
+          "productId": "tomate",
+          "qty": 0.15
+        }
+      ]
     },
     {
       "id": "fuera-bbq-familiar",

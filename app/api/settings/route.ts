@@ -1,5 +1,6 @@
-import { sanitizeSplit } from "@/lib/day-plans";
+import { isSplitScenario, sanitizeSplit, splitForScenario } from "@/lib/day-plans";
 import { json, requireUser } from "@/lib/http";
+import { sanitizeAlcoholShopping, sanitizeBudgetRd } from "@/lib/products";
 import { isSportId } from "@/lib/sports";
 import { getStore } from "@/lib/store";
 import type { MealSplitPct } from "@/lib/plan";
@@ -19,17 +20,24 @@ export async function PUT(req: Request) {
     calorieTarget?: number;
     proteinTargetG?: number;
     mealSplit?: Partial<MealSplitPct>;
+    splitScenario?: string;
+    weeklyBudgetRd?: number | null;
+    alcoholShopping?: string[];
   } | null;
   if (!body) return json({ error: "JSON inválido" }, 400);
   if (body.sportFocus != null && !isSportId(body.sportFocus)) {
     return json({ error: "Deporte no válido" }, 400);
   }
+  const splitScenario = isSplitScenario(body.splitScenario) ? body.splitScenario : undefined;
   const settings = await getStore().updateSettings({
     sportFocus: body.sportFocus && isSportId(body.sportFocus) ? body.sportFocus : undefined,
     weeklySessionTarget: body.weeklySessionTarget,
     calorieTarget: body.calorieTarget,
     proteinTargetG: body.proteinTargetG,
-    mealSplit: body.mealSplit ? sanitizeSplit(body.mealSplit) : undefined,
+    mealSplit: body.mealSplit ? sanitizeSplit(body.mealSplit) : splitScenario ? splitForScenario(splitScenario) : undefined,
+    splitScenario,
+    weeklyBudgetRd: body.weeklyBudgetRd !== undefined ? sanitizeBudgetRd(body.weeklyBudgetRd) : undefined,
+    alcoholShopping: body.alcoholShopping !== undefined ? sanitizeAlcoholShopping(body.alcoholShopping) : undefined,
   });
   return json({ settings });
 }

@@ -16,6 +16,11 @@ export const MENU_GROUPS = [
 
 export type MenuGroupId = (typeof MENU_GROUPS)[number]["id"];
 
+export type MenuIngredient = {
+  productId: string;
+  qty: number;
+};
+
 export type MenuItem = {
   id: string;
   group: MenuGroupId;
@@ -27,6 +32,8 @@ export type MenuItem = {
   lowSodium: boolean;
   homeCook?: boolean;
   notes?: string;
+  tags?: ("criollo" | "ligero")[];
+  ingredients?: MenuIngredient[];
 };
 
 export type MenuSuggestion = {

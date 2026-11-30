@@ -1,5 +1,5 @@
 import { isHomeCookDay } from "./menu";
-import { generateDayPlans, sanitizeSplit, slotBudgets } from "./day-plans";
+import { generateDayPlans, splitForScenario, slotBudgets } from "./day-plans";
 import { getStore } from "./store";
 import type { DayFood, Meal, PlannedMeal } from "./types";
 
@@ -12,7 +12,8 @@ export async function dayPlanSnapshot(date: string) {
     store.listMeals(date, date),
     store.getPrefs(),
   ]);
-  const split = sanitizeSplit(settings.mealSplit);
+  const splitScenario = stored?.splitScenario ?? settings.splitScenario ?? "balanceado";
+  const split = splitForScenario(splitScenario, settings.mealSplit);
   const calorieTarget = stored?.calorieTarget ?? settings.calorieTarget;
   const proteinTargetG = settings.proteinTargetG;
   const generated = generateDayPlans({
@@ -24,11 +25,12 @@ export async function dayPlanSnapshot(date: string) {
     homeCook: isHomeCookDay(date),
   });
   const { slots, budgets } = slotBudgets(calorieTarget, split, date);
-  const dayFood: DayFood = stored ?? {
+  const dayFood: DayFood = {
     date,
     calorieTarget,
-    chosenStyle: null,
-    updatedAt: new Date().toISOString(),
+    chosenStyle: stored?.chosenStyle ?? null,
+    splitScenario,
+    updatedAt: stored?.updatedAt ?? new Date().toISOString(),
   };
   const plannedTotals = sumNutrition(planned);
   const eatenTotals = sumNutrition(meals);
@@ -38,6 +40,7 @@ export async function dayPlanSnapshot(date: string) {
     defaultCalorieTarget: settings.calorieTarget,
     proteinTargetG,
     split,
+    splitScenario,
     slots,
     budgets,
     generated,
