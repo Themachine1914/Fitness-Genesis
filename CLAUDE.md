@@ -11,8 +11,17 @@
 - Pruebas contra Postgres real: levantar uno local (`/usr/lib/postgresql/16/bin`), correr `supabase/migrations/*.sql` y usar `DATABASE_URL=postgres://...` con `DATABASE_SSL=disable`.
 - Foto de comida: la IA da por ítem `measure` (cucharón, pieza, taza…) y `measure_count`; los botones ½·1·1½·2·3 recalculan en `lib/portions.ts` sin volver a llamar a la IA. 1 cucharón estándar = ¾ taza; "mi cucharón" (`settings.ladle_cups`, migración 008) corrige el tamaño. La IA no debe preguntar porciones.
 
+- Plan (pestaña Plan, `/plan`): perfil y rutina semanal se guardan como JSON en `plan_docs` (migración 009; claves `profile` y `routine`) vía `store.getDoc/putDoc`. Sin la migración, las pantallas abren con valores por defecto y guardar da error claro.
+  - `lib/profile.ts`: perfil (lugar, equipo, días lun=1…dom=7, minutos, gustos, qué cuidar, estatura, comidas sí/no). `avoidWords(foodsNo)` hace que el menú, el plan del día y Compras pongan de últimos los platos con esas comidas.
+  - `lib/routine.ts`: rutina de 7 días (`sanitizeRoutine` siempre devuelve lun→dom). `baseRoutine` arma una sin IA; `lib/plan-docs.ts` `generateRoutine` usa el AI Gateway (modo `ia` con perfil + métricas de 14 días, modo `coach` ordena el plan pegado sin cambiarlo). POST `/api/routine` devuelve un borrador; solo PUT guarda.
+  - "Hoy toca" (`hoyToca(date, routine)`) usa la rutina guardada; sin rutina guardada sigue con lun/mié/vie de `PLAN.gymDays`. Ojo: la merienda extra de días de gym en el menú sigue usando `PLAN.gymDays`.
+  - `lib/food-targets.ts`: metas sugeridas = reposo (Mifflin, peso, estatura, edad) + energía activa promedio de Salud (14 días, sin hoy) + 10 % digestión − 625 kcal (1¼ lb/sem), nunca bajo reposo; proteína ¾ g por lb de meta. Solo se aplican cuando él toca "Usar estas metas" (PUT `/api/settings`).
+
 ## Diseño "Báscula" (escogido por Genesis el 1 ene 2027)
 - Esmalte menta `--enamel #D8E8DF`, dial `--dial #FBFCF9`, tinta `--ink #1E2A24`, aguja roja `--needle #C8281E` (solo alertas y la meta), latón `--brass #B08A3E` (lo que falta). Letra Archivo con eje de ancho; títulos y números en ancho 118–125 (`.font-serif`, `.wide`).
 - `app/globals.css` remapea la paleta de Tailwind (stone, amber, rose, emerald, white, black) para que las clases viejas, escritas para fondo oscuro, se lean bien en claro. Para pantallas nuevas usa las variables CSS, no más clases amber/stone.
-- 4 pestañas: Hoy (`/`), Comida (`/comida`, con Menú y Compras), Salud (`/salud`, con Anotar a mano y Conexión), Progreso (`/progreso`, gráficas, medallas y ajustes del plan).
+- 4 pestañas con íconos de línea propios (`components/nav.tsx`): Hoy (`/`), Comida (`/comida`, con Menú y Compras), Salud (`/salud`, con Anotar a mano y Conexión), Plan (`/plan` Mi plan y `/progreso` Progreso).
+- Botones = teclas de la báscula: cara sólida y un borde abajo que se hunde al tocar (`.key` en globals.css; `Button` y `LinkButton` en `components/ui/button.tsx`). Tinta = acción principal, cara blanca = segunda, rojo solo para borrar. Nada de enlaces de texto con "→" para acciones: usa `LinkButton`.
+- Paneles blancos (`.panel`) sobre el esmalte, huecos claros (`.well`) adentro, opciones como `.chip` con `aria-pressed`. globals.css además convierte las clases viejas (`bg-white/4`, `bg-black/25`, botones `bg-amber-400`) a este mismo estilo.
+- Sin etiquetas encima de los títulos, sin "·" para separar datos (usa comas), sin emojis en tarjetas.
 - Nada de etiquetas en mayúsculas ni letras de 10–11 px.

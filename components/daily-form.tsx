@@ -109,8 +109,7 @@ export function DailyForm() {
   return (
     <div className="space-y-5">
       <header>
-        <p className="text-xs font-semibold text-amber-400/80">Registro diario</p>
-        <h1 className="font-serif mt-2 text-3xl">Cómo vas hoy</h1>
+        <h1 className="font-serif text-3xl">Cómo vas hoy</h1>
         <p className="mt-1 text-sm text-stone-400">
           Lo que no entre por el Apple Watch, lo anotas aquí. Cintura: una vez por semana.
         </p>

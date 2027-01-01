@@ -258,6 +258,20 @@ export const jsonStore: HealthStore = {
       await save(data);
     });
   },
+  async getDoc(key) {
+    const data = await load();
+    const doc = data.docs?.[key];
+    return doc ? { ...doc } : undefined;
+  },
+  async putDoc(key, doc) {
+    return enqueue(async () => {
+      const data = await load();
+      const body = { ...doc, updatedAt: new Date().toISOString() };
+      data.docs = { ...(data.docs ?? {}), [key]: body };
+      await save(data);
+      return body;
+    });
+  },
   async getSettings() {
     const data = await load();
     return data.settings ?? defaultSettings();

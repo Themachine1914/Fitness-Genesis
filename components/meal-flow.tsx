@@ -188,15 +188,14 @@ export function MealFlow() {
   return (
     <div className="space-y-5">
       <header>
-        <p className="text-xs font-semibold text-amber-400/80">Reemplazo de MyFitnessPal</p>
-        <h1 className="font-serif mt-2 text-3xl">Foto de comida</h1>
+        <h1 className="font-serif text-3xl">Foto de comida</h1>
         <p className="mt-1 text-sm text-stone-400">{DISCLAIMER}</p>
       </header>
 
       <div className="rounded-3xl border border-white/8 bg-white/4 p-4">
         <p className="text-sm text-stone-300">Hoy vs. metas</p>
         <p className="mt-1 text-lg">
-          {Math.round(totals.cal)} / {targets.calorieTarget} kcal · {Math.round(totals.p)} / {targets.proteinTargetG} g
+          {Math.round(totals.cal)} / {targets.calorieTarget} kcal, {Math.round(totals.p)} / {targets.proteinTargetG} g
           prot
         </p>
         <p className="text-sm text-stone-400">
@@ -204,7 +203,7 @@ export function MealFlow() {
         </p>
         {plannedMeal ? (
           <p className="mt-2 text-sm text-amber-100/90">
-            Plan de {plannedMeal.mealType}: {plannedMeal.name} (~{plannedMeal.calories} kcal ·{" "}
+            Plan de {plannedMeal.mealType}: {plannedMeal.name} (~{plannedMeal.calories} kcal,{" "}
             {Math.round(plannedMeal.proteinG)} g). La foto confirma lo real.
           </p>
         ) : null}
@@ -300,10 +299,10 @@ export function MealFlow() {
         <section className="space-y-3 rounded-3xl border border-white/8 bg-white/4 p-4">
           <h2 className="font-medium">{shown.description}</h2>
           {shown.usedAi && shown.confidence != null ? (
-            <p className="text-xs text-stone-500">IA · confianza {Math.round(shown.confidence * 100)}%</p>
+            <p className="text-xs text-stone-500">IA, confianza {Math.round(shown.confidence * 100)}%</p>
           ) : null}
           <p className="text-2xl font-serif">
-            {shown.calories} kcal · {Math.round(shown.proteinG)} g prot
+            {shown.calories} kcal, {Math.round(shown.proteinG)} g prot
           </p>
           <p className="text-sm font-semibold">
             {(() => {
@@ -316,13 +315,13 @@ export function MealFlow() {
           </p>
           {plannedMeal ? (
             <p className="text-sm text-stone-400">
-              Plan {plannedMeal.calories} kcal · {Math.round(plannedMeal.proteinG)} g vs foto {shown.calories} kcal ·{" "}
+              Plan {plannedMeal.calories} kcal, {Math.round(plannedMeal.proteinG)} g vs foto {shown.calories} kcal,{" "}
               {Math.round(shown.proteinG)} g
             </p>
           ) : null}
           <p className={`text-sm ${shown.sodiumMg >= PLAN.sodiumTargetMg ? "text-amber-200" : "text-stone-400"}`}>
-            C {Math.round(shown.carbsG)} · G {Math.round(shown.fatG)} · Na {Math.round(shown.sodiumMg)} mg
-            {shown.sodiumMg >= PLAN.sodiumTargetMg ? " · sodio alto (HTN)" : ""}
+            C {Math.round(shown.carbsG)}, G {Math.round(shown.fatG)}, Na {Math.round(shown.sodiumMg)} mg
+            {shown.sodiumMg >= PLAN.sodiumTargetMg ? ", sodio alto (HTN)" : ""}
           </p>
           {!refined && estimate?.items.some((it) => isHomeMeasure(it.measure)) ? (
             <div className="space-y-3 rounded-2xl bg-black/25 p-3">
@@ -331,7 +330,7 @@ export function MealFlow() {
                 isHomeMeasure(item.measure) ? (
                   <div key={`pick-${item.name}-${i}`}>
                     <p className="mb-1 text-xs text-stone-400">
-                      {item.name} · {measurePlural(item.measure)}
+                      {item.name}, {measurePlural(item.measure)}
                     </p>
                     <div className="flex flex-wrap gap-2">
                       {countChoices(seenInUserMeasure(item, ladleCups)).map((n) => {
@@ -415,7 +414,7 @@ export function MealFlow() {
               <div className="min-w-0 flex-1">
                 <p className="capitalize">{m.mealType}</p>
                 <p className="truncate text-xs text-stone-400">
-                  {m.calories} kcal · {Math.round(m.proteinG)} g · {m.description}
+                  {m.calories} kcal, {Math.round(m.proteinG)} g, {m.description}
                 </p>
               </div>
               <button type="button" className="text-xs text-rose-300" onClick={() => remove(m.id)}>

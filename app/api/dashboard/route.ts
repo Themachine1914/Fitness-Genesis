@@ -11,6 +11,7 @@ import { json, requireUser } from "@/lib/http";
 import { dayPlanSnapshot } from "@/lib/day-plan-state";
 import { committedNutrition, suggestForDay } from "@/lib/menu";
 import { sportDef } from "@/lib/sports";
+import { sanitizeRoutine } from "@/lib/routine";
 import { getStore, storageMode } from "@/lib/store";
 import {
   bpFlag,
@@ -30,6 +31,8 @@ export async function GET() {
   if (denied) return denied;
   const today = todayDate();
   const store = getStore();
+  const savedRoutineDoc = await store.getDoc("routine").catch(() => undefined);
+  const savedRoutine = savedRoutineDoc ? sanitizeRoutine(savedRoutineDoc) : null;
   const from = PLAN.startDate;
   const to = today > PLAN.endDate ? PLAN.endDate : today;
   const [logs, workouts, meals, settings, planned, food] = await Promise.all([
@@ -152,7 +155,7 @@ export async function GET() {
     heartSeries,
     weeklySessions: weeks,
     progress,
-    hoyToca: hoyToca(today),
+    hoyToca: hoyToca(today, savedRoutine),
     kcalRemaining,
     proteinRemaining,
     weekHasWaist,

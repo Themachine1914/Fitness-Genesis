@@ -101,3 +101,163 @@ body {
     }
   }
 }
+
+/*
+ * Surfaces and controls, second pass (Genesis: "que se vean botones, más profesional").
+ * These rules sit outside the Tailwind layers on purpose, so they win over the
+ * remapped film classes the older screens use:
+ * - a "film" (bg-white/4…8) becomes a white dial panel with a thin ink rim and a soft drop,
+ * - a "well" (bg-black/20…40) becomes a pale enamel inset inside that panel,
+ * - borders keep one weight: 1px ink at low strength.
+ */
+:root {
+  --rim: rgba(30, 42, 36, 0.14);
+  --rim-strong: rgba(30, 42, 36, 0.32);
+  --well: #eef4f0;
+  --lip: #0c1410;
+  --panel-shadow: 0 1px 0 rgba(30, 42, 36, 0.05), 0 10px 24px -18px rgba(30, 42, 36, 0.55);
+}
+
+.bg-white\/4,
+.bg-white\/5,
+.bg-white\/6,
+.bg-white\/8 {
+  background-color: var(--dial);
+  box-shadow: var(--panel-shadow);
+}
+
+.bg-black\/20,
+.bg-black\/25,
+.bg-black\/30,
+.bg-black\/40 {
+  background-color: var(--well);
+}
+
+.border-white\/6,
+.border-white\/8,
+.border-white\/10 {
+  border-color: var(--rim);
+}
+
+.bg-amber-400\/5,
+.bg-amber-400\/8,
+.bg-amber-400\/10,
+.bg-amber-400\/12,
+.bg-amber-400\/15 {
+  background-color: #f6efdf;
+}
+
+/* A panel: the dial face. Use for new screens. */
+.panel {
+  background: var(--dial);
+  border: 1px solid var(--rim);
+  border-radius: 1.5rem;
+  box-shadow: var(--panel-shadow);
+}
+
+.well {
+  background: var(--well);
+  border-radius: 1rem;
+}
+
+/* Buttons are keys on the scale: a solid face and a lip that presses down. */
+.key {
+  position: relative;
+  box-shadow: 0 3px 0 var(--lip);
+  transform: translateY(0);
+  transition:
+    transform 80ms ease-out,
+    box-shadow 80ms ease-out,
+    background-color 120ms ease-out;
+}
+.key:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--lip);
+}
+.key-light {
+  box-shadow: 0 3px 0 var(--rim-strong);
+}
+.key-light:active:not(:disabled) {
+  box-shadow: 0 1px 0 var(--rim-strong);
+}
+.key-flat,
+.key-flat:active:not(:disabled) {
+  box-shadow: none;
+}
+
+/* Choice chips: a ring when free, filled ink when picked. */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2.5rem;
+  padding: 0 0.95rem;
+  border-radius: 999px;
+  border: 1.5px solid var(--rim-strong);
+  background: var(--dial);
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--ink);
+  transition: background-color 120ms, color 120ms, border-color 120ms;
+}
+.chip[aria-pressed="true"],
+.chip[aria-current="page"] {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--dial);
+}
+
+/* Older screens build their own buttons and toggles; give them the same key look. */
+button.bg-amber-400,
+a.bg-amber-400 {
+  border: 1.5px solid var(--ink);
+  box-shadow: 0 3px 0 var(--lip);
+  font-weight: 700;
+}
+button.bg-white\/8,
+button.bg-white\/10,
+button.bg-black\/20,
+button.bg-black\/25,
+button.bg-black\/30,
+a.bg-white\/8 {
+  background-color: var(--dial);
+  border: 1.5px solid var(--rim-strong);
+  box-shadow: 0 2px 0 var(--rim-strong);
+}
+button.bg-amber-400,
+a.bg-amber-400,
+button.bg-white\/8,
+button.bg-white\/10,
+button.bg-black\/20,
+button.bg-black\/25,
+button.bg-black\/30,
+a.bg-white\/8 {
+  transition: transform 80ms ease-out, box-shadow 80ms ease-out;
+}
+button.bg-amber-400:active,
+a.bg-amber-400:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--lip);
+}
+button.bg-white\/8:active,
+button.bg-white\/10:active,
+button.bg-black\/20:active,
+button.bg-black\/25:active,
+button.bg-black\/30:active,
+a.bg-white\/8:active {
+  transform: translateY(1px);
+  box-shadow: 0 1px 0 var(--rim-strong);
+}
+
+/* Fields from older screens: white face, visible rim. */
+input.bg-black\/25,
+select.bg-black\/25,
+textarea.bg-black\/25 {
+  background-color: var(--dial);
+  border: 1.5px solid var(--rim-strong);
+}
+input.bg-black\/25:focus,
+select.bg-black\/25:focus,
+textarea.bg-black\/25:focus {
+  border-color: var(--ink);
+}

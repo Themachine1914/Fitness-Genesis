@@ -14,6 +14,7 @@ import type { MenuSuggestion } from "@/lib/menu";
 import type { MealSplitPct } from "@/lib/plan";
 import type { PlannedMeal } from "@/lib/types";
 import { CheckIn } from "./check-in";
+import { LinkButton } from "./ui/button";
 import { f0, f1, TicketRow, WeightHero } from "./bascula";
 
 const WeightChart = dynamic(() => import("./charts").then((m) => m.WeightChart), { ssr: false });
@@ -164,12 +165,12 @@ export function DashboardView({ mode = "hoy" }: { mode?: "hoy" | "progreso" }) {
         <Stat
           label="Sesiones sem."
           value={`${data.workoutsWeek.done}/${data.workoutsWeek.target}`}
-          hint={`${data.workoutsWeek.focusDone} foco · caminata cuenta`}
+          hint={`${data.workoutsWeek.focusDone} foco, caminata cuenta`}
         />
         <Stat
           label="Sueño 7d"
           value={data.sleep.avg != null ? `${data.sleep.avg.toFixed(1)} h` : "—"}
-          hint={data.sleep.n ? `${data.sleep.n} noches · meta ${PLAN.sleepTargetHours} h` : "Sin datos"}
+          hint={data.sleep.n ? `${data.sleep.n} noches, meta ${PLAN.sleepTargetHours} h` : "Sin datos"}
         />
         <Stat label="Bebidas sem." value={`${data.alcohol}`} hint="por noche, esta semana" />
       </section>
@@ -207,7 +208,7 @@ export function DashboardView({ mode = "hoy" }: { mode?: "hoy" | "progreso" }) {
         <SessionsChart data={data.weeklySessions} />
       </Card>
 
-      <Card title={`Medallas · ${earned}/${data.badges.length}`}>
+      <Card title={`Medallas: ${earned}/${data.badges.length}`}>
         <p className="text-xs text-stone-500">Semanas 3/3, cada 5 lb y rachas de 7 días.</p>
         <div className="grid grid-cols-3 gap-2">
           {data.badges.map((b) => (
@@ -404,8 +405,8 @@ export function DashboardView({ mode = "hoy" }: { mode?: "hoy" | "progreso" }) {
 
       <Card title="Hoy vs. metas">
         <p className="text-xs text-stone-500">
-          Planificado ~{Math.round(data.plannedTotals.calories)} kcal · comido (foto) {Math.round(data.nutrition.calories)}{" "}
-          kcal · meta {data.sportFocus.calorieTarget}.
+          Planificado ~{Math.round(data.plannedTotals.calories)} kcal, comido (foto) {Math.round(data.nutrition.calories)}{" "}
+          kcal, meta {data.sportFocus.calorieTarget}.
         </p>
         <Meter label="Calorías (foto)" value={data.nutrition.calories} target={data.sportFocus.calorieTarget} unit="kcal" />
         <Meter label="Proteína (foto)" value={data.nutrition.proteinG} target={data.sportFocus.proteinTargetG} unit="g" />
@@ -450,7 +451,7 @@ export function DashboardView({ mode = "hoy" }: { mode?: "hoy" | "progreso" }) {
                 <div className="min-w-0">
                   <p className="capitalize text-sm">{m.mealType}</p>
                   <p className="text-xs text-stone-400">
-                    {m.calories} kcal · {Math.round(m.proteinG)} g prot
+                    {m.calories} kcal, {Math.round(m.proteinG)} g prot
                   </p>
                 </div>
               </li>
@@ -605,7 +606,7 @@ function TodayWorkouts({
               })
             }
           >
-            {busy === "preset" ? "Guardando…" : "Esta mañana: 26:10 · 2.19 km"}
+            {busy === "preset" ? "Guardando…" : "Esta mañana: 26:10, 2.19 km"}
           </button>
         ) : null}
         <button
@@ -618,14 +619,14 @@ function TodayWorkouts({
         </button>
       </div>
       {status ? <p className="mt-2 text-sm text-emerald-300">{status}</p> : null}
-      <Link href="/registro" className="mt-3 inline-block text-sm text-amber-300">
-        Historial y otras sesiones →
-      </Link>
+      <LinkButton href="/registro" variant="ghost" size="sm" className="mt-2 px-0">
+        Historial y otras sesiones
+      </LinkButton>
     </section>
   );
 }
 
-function HoyTocaCard({
+export function HoyTocaCard({
   plan,
   protein,
   proteinTarget,
@@ -650,63 +651,90 @@ function HoyTocaCard({
   chosenStyle: string | null;
   planLabel?: string;
 }) {
-  const emoji = plan.kind === "gym" ? "🏋️" : plan.kind === "walk" ? "🚶" : "🌙";
+  const tag = plan.kind === "gym" ? "Fuerza" : plan.kind === "walk" ? "Movimiento" : "Descanso";
+  const exercises = plan.exercises ?? [];
   return (
-    <section className="rounded-3xl border border-white/10 bg-gradient-to-br from-amber-400/16 to-white/4 p-4">
-      <p className="text-xs font-semibold text-amber-300/90">Hoy toca</p>
-      <h2 className="font-serif mt-1 text-2xl">
-        {emoji} {plan.title}
-      </h2>
-      <p className="mt-1 text-sm text-stone-300">
-        {plan.window ? `${plan.window} · ` : null}
-        {plan.hint}
-      </p>
-      <div className="mt-4 grid grid-cols-2 gap-3">
-        <div className="rounded-2xl bg-black/25 p-3">
-          <p className="text-xs text-stone-500">Proteína</p>
-          <p className="font-serif text-xl">{Math.round(protein)} / {proteinTarget} g</p>
-          <p className="text-xs text-stone-400">
-            {proteinLeft > 0 ? `Faltan ${Math.round(proteinLeft)} g` : "Meta cubierta"}
-          </p>
+    <section className="panel overflow-hidden">
+      <div className="border-b border-[var(--rim)] p-5">
+        <div className="flex items-center justify-between gap-3">
+          <p className="text-sm font-semibold text-[var(--muted)]">Hoy toca</p>
+          <span className="rounded-full border-[1.5px] border-[var(--ink)] px-2.5 py-0.5 text-[13px] font-bold">{tag}</span>
         </div>
-        <div className="rounded-2xl bg-black/25 p-3">
-          <p className="text-xs text-stone-500">kcal</p>
-          <p className="font-serif text-xl">{Math.round(kcal)} / {calorieTarget}</p>
-          <p className="text-xs text-stone-400">
-            Plan ~{Math.round(plannedKcal)} ·{" "}
-            {kcalLeft >= 0 ? `quedan ${Math.round(kcalLeft)}` : `${Math.round(-kcalLeft)} de más`}
-          </p>
+        <h2 className="font-serif mt-1 text-2xl leading-tight">{plan.title}</h2>
+        <p className="mt-1 text-sm text-[var(--muted)]">
+          {plan.window ? `${plan.window}, ` : null}
+          {plan.hint}
+        </p>
+        {exercises.length ? (
+          <ol className="mt-4 space-y-1.5 text-[15px]">
+            {exercises.map((ex, i) => (
+              <li key={i} className="flex justify-between gap-3 border-b border-dashed border-[var(--rim)] pb-1.5 last:border-0">
+                <span className="min-w-0">
+                  {ex.name}
+                  {ex.note ? <span className="block text-[13px] text-[var(--muted)]">{ex.note}</span> : null}
+                </span>
+                <span className="wide shrink-0 font-semibold tabular-nums">{ex.dose}</span>
+              </li>
+            ))}
+          </ol>
+        ) : null}
+        <div className="mt-4">
+          <LinkButton href="/plan" size="sm">
+            {plan.fromRoutine ? "Ver la semana" : "Armar mi rutina"}
+          </LinkButton>
         </div>
       </div>
-      {planLabel ? (
-        <p className="mt-3 text-sm text-amber-100/90">
-          Comida de hoy: {planLabel}
-          {chosenStyle ? "." : ""}
-        </p>
-      ) : null}
-      {suggestions.length ? (
-        <div className="mt-4 rounded-2xl bg-black/20 p-3">
-          <p className="text-xs text-amber-200/80">Sugerencia de comida</p>
-          <ul className="mt-2 space-y-1.5 text-sm">
+      <div className="p-5">
+        <div className="grid grid-cols-2 gap-3">
+          <div className="well p-3">
+            <p className="text-sm text-[var(--muted)]">Proteína</p>
+            <p className="font-serif text-xl tabular-nums">
+              {Math.round(protein)} / {proteinTarget} g
+            </p>
+            <p className="text-[13px] text-[var(--muted)]">
+              {proteinLeft > 0 ? `Faltan ${Math.round(proteinLeft)} g` : "Meta cubierta"}
+            </p>
+          </div>
+          <div className="well p-3">
+            <p className="text-sm text-[var(--muted)]">Calorías</p>
+            <p className="font-serif text-xl tabular-nums">
+              {Math.round(kcal)} / {calorieTarget}
+            </p>
+            <p className="text-[13px] text-[var(--muted)]">
+              {kcalLeft >= 0 ? `Quedan ${Math.round(kcalLeft)}` : `${Math.round(-kcalLeft)} de más`}, plan {Math.round(plannedKcal)}
+            </p>
+          </div>
+        </div>
+        {planLabel ? (
+          <p className="mt-3 text-sm">
+            Comida de hoy: {planLabel}
+            {chosenStyle ? "." : ""}
+          </p>
+        ) : null}
+        {suggestions.length ? (
+          <ul className="mt-4 space-y-1.5 text-[15px]">
             {suggestions.map((s) => (
-              <li key={s.group}>
-                <span className="text-stone-500">{s.label}: </span>
-                {s.item.name}{" "}
-                <span className="text-stone-500">
-                  (~{s.item.calories} kcal · {Math.round(s.item.proteinG)} g)
+              <li key={s.group} className="flex justify-between gap-3">
+                <span className="min-w-0">
+                  <span className="text-[var(--muted)]">{s.label}: </span>
+                  {s.item.name}
+                </span>
+                <span className="shrink-0 text-[13px] tabular-nums text-[var(--muted)]">
+                  {s.item.calories} kcal, {Math.round(s.item.proteinG)} g
                 </span>
               </li>
             ))}
           </ul>
-          <Link href="/menu" className="mt-2 inline-block text-sm text-amber-300">
-            Ver menú y elegir →
-          </Link>
+        ) : null}
+        <div className="mt-4 flex flex-wrap gap-3">
+          <LinkButton href="/menu" variant="default" size="sm">
+            {suggestions.length ? "Escoger del menú" : "Qué comer hoy"}
+          </LinkButton>
+          <LinkButton href="/comida" size="sm">
+            Subir foto del plato
+          </LinkButton>
         </div>
-      ) : (
-        <Link href="/menu" className="mt-3 inline-block text-sm text-amber-300">
-          Qué comer y beber →
-        </Link>
-      )}
+      </div>
     </section>
   );
 }
@@ -721,7 +749,7 @@ function ProgressCard({ progress }: { progress: WeightProgress }) {
           <p className="font-serif text-2xl">{current} lb</p>
         </div>
         <p className="text-sm text-stone-400">
-          {progress.lostLb > 0 ? `−${progress.lostLb} lb` : "Aún en el arranque"} · {progress.pct}%
+          {progress.lostLb > 0 ? `−${progress.lostLb} lb` : "Aún en el arranque"}, {progress.pct}%
         </p>
       </div>
       <div className="h-3 overflow-hidden rounded-full bg-black/40">
@@ -731,7 +759,7 @@ function ProgressCard({ progress }: { progress: WeightProgress }) {
         />
       </div>
       <p className="mt-2 text-xs text-stone-500">
-        {progress.startLb} → {progress.goalLb} lb · quedan {progress.remainingLb} lb
+        {progress.startLb} → {progress.goalLb} lb, quedan {progress.remainingLb} lb
       </p>
     </section>
   );

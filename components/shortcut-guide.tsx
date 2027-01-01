@@ -37,8 +37,7 @@ export function ShortcutGuide({ origin }: { origin: string }) {
   return (
     <div className="space-y-5 text-[15px] leading-relaxed">
       <header>
-        <p className="text-xs font-semibold text-amber-400/80">Apple Watch · iPhone</p>
-        <h1 className="font-serif mt-2 text-3xl">Configurar atajo</h1>
+        <h1 className="font-serif text-3xl">Configurar atajo</h1>
         <p className="mt-1 text-sm text-stone-400">
           El atajo <strong>Bitácora Salud</strong> corre al terminar un entrenamiento del Watch. Suma los pasos del día y manda la última sesión (tipo, inicio, duración, distancia, kcal, FC).
         </p>
@@ -165,7 +164,7 @@ export function ShortcutGuide({ origin }: { origin: string }) {
 function Step({ n, title, children }: { n: number; title: string; children: ReactNode }) {
   return (
     <li className="rounded-3xl border border-white/8 bg-white/4 p-4">
-      <p className="text-xs font-semibold text-amber-400/80">Paso {n}</p>
+      <p className="text-sm font-semibold text-[var(--muted)]">Paso {n}</p>
       <h3 className="mt-1 font-medium">{title}</h3>
       <div className="mt-2 text-stone-300">{children}</div>
     </li>

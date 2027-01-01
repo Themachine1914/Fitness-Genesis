@@ -1,3 +1,4 @@
+import { avoidWords, sanitizeProfile } from "@/lib/profile";
 import { eachDate, isValidDate, todayDate } from "@/lib/dates";
 import { isDayPlanStyle, isSplitScenario, splitForScenario } from "@/lib/day-plans";
 import { json, requireUser } from "@/lib/http";
@@ -79,6 +80,7 @@ async function comprasSnapshot(from: string, weeks: 1 | 2) {
     store.listShoppingChecks(rangeStart, weeks),
     Promise.all(dates.map((d) => store.getDayFood(d))),
   ]);
+  const profile = sanitizeProfile(await store.getDoc("profile").catch(() => undefined));
   const chosenByDate: Record<string, string | null> = {};
   for (const row of dayFoods) {
     if (row?.chosenStyle && isDayPlanStyle(row.chosenStyle)) chosenByDate[row.date] = row.chosenStyle;
@@ -96,6 +98,7 @@ async function comprasSnapshot(from: string, weeks: 1 | 2) {
     split: splitForScenario(settings.splitScenario, settings.mealSplit),
     includeAlcohol: settings.alcoholShopping,
     chosenByDate,
+    avoid: avoidWords(profile.foodsNo),
   });
   const bought = new Set(checks.filter((c) => c.bought).map((c) => c.productId));
   const budget = budgetStatus(list.totalRd, settings.weeklyBudgetRd, weeks);

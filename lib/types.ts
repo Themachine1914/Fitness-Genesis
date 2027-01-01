@@ -2,6 +2,8 @@ import type { MealSplitPct, MealType, SplitScenarioId } from "./plan";
 import type { SportId } from "./sports";
 import type { HealthImportRecord, HealthSample } from "./health-import";
 
+export type PlanDocKey = "profile" | "routine";
+
 export type LogSource = "manual" | "apple_health" | "merged";
 
 export type DailyLog = {
@@ -166,6 +168,7 @@ export type StoreData = {
   settings?: AppSettings;
   healthSamples?: HealthSample[];
   healthImports?: (HealthImportRecord & { receivedAt: string })[];
+  docs?: Record<string, Record<string, unknown>>;
 };
 
 export type IngestWorkout = {
@@ -259,6 +262,9 @@ export type HealthStore = {
   upsertHealthSamples: (samples: HealthSample[]) => Promise<number>;
   listHealthSamples: (fromDay: string, toDay: string) => Promise<HealthSample[]>;
   recordHealthImport: (row: HealthImportRecord) => Promise<void>;
+  /** Plan documents (profile, routine) stored as JSON; `updatedAt` is added on read and write. */
+  getDoc: (key: PlanDocKey) => Promise<Record<string, unknown> | undefined>;
+  putDoc: (key: PlanDocKey, data: Record<string, unknown>) => Promise<Record<string, unknown>>;
   getSettings: () => Promise<AppSettings>;
   updateSettings: (
     patch: Partial<

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { LinkButton } from "./ui/button";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { similarSwaps, SPLIT_SCENARIOS, type GeneratedDayPlan, type ScaledMeal, type SplitScenarioId } from "@/lib/day-plans";
@@ -169,12 +170,11 @@ export function MenuView() {
   return (
     <div className="space-y-5">
       <header>
-        <p className="text-xs font-semibold text-amber-400/80">Nacional · casa lun/jue</p>
-        <h1 className="font-serif mt-2 text-3xl">Qué comer y beber</h1>
+        <h1 className="font-serif text-3xl">Qué comer y beber</h1>
         <p className="mt-1 text-sm text-stone-400">{catalog.notes.general}</p>
-        <Link href="/compras" className="mt-2 inline-block text-sm text-amber-300">
-          Lista de compras →
-        </Link>
+        <LinkButton href="/compras" size="sm" className="mt-3">
+          Lista de compras
+        </LinkButton>
       </header>
 
       <section className="rounded-3xl border border-white/8 bg-white/4 p-4">
@@ -188,7 +188,7 @@ export function MenuView() {
             onBlur={() => void saveKcal()}
           />
           <p className="text-sm text-stone-400">
-            prellenado {day.defaultCalorieTarget} · prot {day.proteinTargetG} g
+            prellenado {day.defaultCalorieTarget}, prot {day.proteinTargetG} g
           </p>
         </div>
         <p className="mt-3 text-xs text-stone-500">Reparto de kcal</p>
@@ -221,19 +221,18 @@ export function MenuView() {
       <section className="rounded-3xl border border-white/8 bg-white/4 p-4">
         <p className="text-xs text-stone-500">Hoy: plan vs foto vs meta</p>
         <p className="font-serif mt-1 text-xl">
-          {Math.round(day.plannedTotals.calories)} plan · {Math.round(day.eatenTotals.calories)} foto · {day.calorieTarget}{" "}
+          {Math.round(day.plannedTotals.calories)} plan, {Math.round(day.eatenTotals.calories)} foto, {day.calorieTarget}{" "}
           kcal
         </p>
         <p className="text-sm text-stone-400">
-          Proteína {Math.round(day.plannedTotals.proteinG)} / {Math.round(day.eatenTotals.proteinG)} / {day.proteinTargetG} g
-          · todo aprox.
+          Proteína {Math.round(day.plannedTotals.proteinG)} / {Math.round(day.eatenTotals.proteinG)} / {day.proteinTargetG} g, todo aprox.
         </p>
       </section>
 
       {day.planned.filter((p) => p.mealType !== "otro").length ? (
         <section className="space-y-3">
           <div>
-            <h2 className="font-medium">Tu día {chosen ? `· ${chosen.label}` : ""}</h2>
+            <h2 className="font-medium">Tu día{chosen ? `, ${chosen.label}` : ""}</h2>
             <p className="text-xs text-stone-500">Puedes cambiar una comida por otra de kcal parecidas.</p>
           </div>
           {day.planned
@@ -262,11 +261,11 @@ export function MenuView() {
                   </div>
                   <p className="mt-1 text-sm text-stone-400">{p.portion}</p>
                   <p className="mt-2 text-sm">
-                    ~{p.calories} kcal · {Math.round(p.proteinG)} g prot <span className="text-stone-500">aprox.</span>
+                    ~{p.calories} kcal, {Math.round(p.proteinG)} g prot <span className="text-stone-500">aprox.</span>
                   </p>
                   {eaten ? (
                     <p className="mt-1 text-sm text-emerald-200">
-                      Foto: {eaten.calories} kcal · {Math.round(eaten.proteinG)} g (plan {p.calories})
+                      Foto: {eaten.calories} kcal, {Math.round(eaten.proteinG)} g (plan {p.calories})
                     </p>
                   ) : null}
                   <div className="mt-3 flex gap-2">
@@ -274,7 +273,7 @@ export function MenuView() {
                       href={`/comida?tipo=${p.mealType}`}
                       className="flex h-10 flex-1 items-center justify-center rounded-xl bg-amber-400 text-sm font-semibold text-stone-950"
                     >
-                      Ya comí → subir foto
+                      Ya comí, subir foto
                     </Link>
                     <button
                       type="button"
@@ -292,8 +291,8 @@ export function MenuView() {
                             <div className="min-w-0">
                               <p className="truncate text-sm">{s.name}</p>
                               <p className="text-xs text-stone-500">
-                                ~{s.calories} kcal · {Math.round(s.proteinG)} g
-                                {s.lowSodium ? " · baja sal" : ""}
+                                ~{s.calories} kcal, {Math.round(s.proteinG)} g
+                                {s.lowSodium ? ", baja sal" : ""}
                               </p>
                             </div>
                             <Button
@@ -356,7 +355,7 @@ export function MenuView() {
                   </div>
                   <p className="text-xs text-stone-500">{m.portion}</p>
                   <p className="text-xs text-stone-400">
-                    ~{m.calories} kcal · {Math.round(m.proteinG)} g prot aprox.
+                    ~{m.calories} kcal, {Math.round(m.proteinG)} g prot aprox.
                   </p>
                 </li>
               ))}
@@ -404,8 +403,8 @@ export function MenuView() {
             </div>
             <p className="mt-1 text-sm text-stone-400">{item.portion}</p>
             <p className="mt-2 text-sm text-stone-200">
-              ~{item.calories} kcal · {Math.round(item.proteinG)} g prot
-              {item.carbsG != null ? ` · ${item.carbsG} g carbs` : ""}
+              ~{item.calories} kcal, {Math.round(item.proteinG)} g prot
+              {item.carbsG != null ? `, ${item.carbsG} g carbs` : ""}
               <span className="text-stone-500"> aprox.</span>
             </p>
             {item.notes ? <p className="mt-1 text-xs text-stone-500">{item.notes}</p> : null}

@@ -1,6 +1,7 @@
 import { isHomeCookDay } from "./menu";
 import { generateDayPlans, splitForScenario, slotBudgets } from "./day-plans";
 import { getStore } from "./store";
+import { avoidWords, sanitizeProfile } from "./profile";
 import type { DayFood, Meal, PlannedMeal } from "./types";
 
 export async function dayPlanSnapshot(date: string) {
@@ -12,6 +13,7 @@ export async function dayPlanSnapshot(date: string) {
     store.listMeals(date, date),
     store.getPrefs(),
   ]);
+  const profile = sanitizeProfile(await store.getDoc("profile").catch(() => undefined));
   const splitScenario = stored?.splitScenario ?? settings.splitScenario ?? "balanceado";
   const split = splitForScenario(splitScenario, settings.mealSplit);
   const calorieTarget = stored?.calorieTarget ?? settings.calorieTarget;
@@ -23,6 +25,7 @@ export async function dayPlanSnapshot(date: string) {
     split,
     prefs,
     homeCook: isHomeCookDay(date),
+    avoid: avoidWords(profile.foodsNo),
   });
   const { slots, budgets } = slotBudgets(calorieTarget, split, date);
   const dayFood: DayFood = {

@@ -12,6 +12,7 @@ import { DAY_PLAN_STYLES } from "@/lib/day-plans";
 import { dayPlanSnapshot } from "@/lib/day-plan-state";
 import { committedNutrition, suggestForDay } from "@/lib/menu";
 import { sportDef } from "@/lib/sports";
+import { sanitizeRoutine } from "@/lib/routine";
 import { getStore } from "@/lib/store";
 import {
   bpFlag,
@@ -82,6 +83,8 @@ export async function GET(req: Request) {
   const from = addDays(to, -(days - 1));
 
   const store = getStore();
+  const savedRoutineDoc = await store.getDoc("routine").catch(() => undefined);
+  const savedRoutine = savedRoutineDoc ? sanitizeRoutine(savedRoutineDoc) : null;
   const [logs, workouts, meals, settings, planned, todaySnap] = await Promise.all([
     store.listLogs(from, to),
     store.listWorkouts(from, to),
@@ -177,7 +180,7 @@ export async function GET(req: Request) {
     })),
     mealTotals: mealTotals(meals),
     progress: weightProgress(logs),
-    hoyToca: hoyToca(to),
+    hoyToca: hoyToca(to, savedRoutine),
     streaks: {
       logging: logStreak,
       compliance: comply,

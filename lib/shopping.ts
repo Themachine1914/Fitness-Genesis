@@ -106,6 +106,7 @@ export function aggregateShopping(opts: {
   prefs?: Record<string, MenuPref>;
   chosenByDate?: Record<string, string | null | undefined>;
   includeAlcohol?: string[];
+  avoid?: string[];
 }): ShoppingList {
   const weeks = opts.weeks === 2 ? 2 : 1;
   const { from, to, days } = shoppingRange(opts.from, weeks);
@@ -120,6 +121,7 @@ export function aggregateShopping(opts: {
       proteinTarget: opts.proteinTarget,
       split: opts.split,
       prefs: opts.prefs,
+      avoid: opts.avoid,
     });
     for (const date of eachDate(weekStart, addDays(weekStart, 6))) {
       const plan = planForDay(generated[date] ?? [], opts.chosenByDate?.[date]);

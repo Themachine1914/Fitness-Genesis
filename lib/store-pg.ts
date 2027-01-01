@@ -575,6 +575,29 @@ export const pgStore: HealthStore = {
       values (${row.origin}, ${row.samples}, ${row.workouts}, ${row.days}::text[], ${row.warnings.slice(0, 50)}::text[])
     `;
   },
+  async getDoc(key) {
+    try {
+      const rows = await sql()`select data, updated_at from plan_docs where key = ${key} limit 1`;
+      const row = rows[0];
+      if (!row) return undefined;
+      const data = jsonObject(row.data) ?? {};
+      return { ...data, updatedAt: isoStamp(row.updated_at) };
+    } catch (err) {
+      // Before migration 009 runs, the plan screens still open with defaults.
+      if (isMissingRelation(err)) return undefined;
+      throw err;
+    }
+  },
+  async putDoc(key, data) {
+    const updatedAt = new Date().toISOString();
+    const body = { ...data, updatedAt };
+    await sql()`
+      insert into plan_docs (key, data, updated_at)
+      values (${key}, ${JSON.stringify(body)}::jsonb, ${updatedAt})
+      on conflict (key) do update set data = excluded.data, updated_at = excluded.updated_at
+    `;
+    return body;
+  },
   async getSettings() {
     const rows = await sql()`select * from settings where id = 'default' limit 1`;
     const row = rows[0];

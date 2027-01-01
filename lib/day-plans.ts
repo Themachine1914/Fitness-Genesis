@@ -4,6 +4,7 @@ import { isGymDay } from "./stats";
 import { groupDef, isHomeCookDay, itemsInGroup, menuItemById, type MenuGroupId, type MenuItem } from "./menu";
 import type { MenuPref, PlannedMeal } from "./types";
 import { nid, round1 } from "./utils";
+import { mentionsAvoided } from "./profile";
 
 export { SPLIT_SCENARIOS, isSplitScenario, type SplitScenarioId };
 
@@ -233,6 +234,7 @@ function pickRotatedItem(opts: {
   takenToday: Set<string>;
   prev: Set<string>;
   weekCounts: Map<string, number>;
+  avoid: string[];
 }): MenuItem {
   const candidates = itemsInGroup(opts.slot);
   const scored = candidates.map((item) => {
@@ -244,10 +246,18 @@ function pickRotatedItem(opts: {
     if (opts.takenToday.has(item.id)) score -= 20000;
     if (opts.prev.has(item.id)) score -= 12000;
     if ((opts.weekCounts.get(item.id) ?? 0) >= MAX_PER_WEEK) score -= 5000;
+    if (avoidsItem(item, opts.avoid)) score -= 50000;
     return { item, score };
   });
   scored.sort((a, b) => b.score - a.score || a.item.id.localeCompare(b.item.id));
   return scored[0]?.item ?? candidates[0]!;
+}
+
+/** Dish mentions a food he said he doesn't eat (name or ingredient ids). */
+export function avoidsItem(item: MenuItem, avoid: string[]) {
+  if (!avoid.length) return false;
+  const hay = [item.name, ...(item.ingredients ?? []).map((i) => i.productId.replace(/[-_]/g, " "))].join(" ");
+  return mentionsAvoided(hay, avoid);
 }
 
 function boostProtein(meals: ScaledMeal[], proteinTarget: number, budgets: Record<PlanSlot, number>) {
@@ -277,6 +287,8 @@ export function generateWeekPlans(opts: {
   split?: MealSplitPct;
   prefs?: Record<string, MenuPref>;
   days?: number;
+  /** Words from "foods he doesn't eat"; dishes that mention them go last. */
+  avoid?: string[];
 }): Record<string, GeneratedDayPlan[]> {
   const proteinTarget = opts.proteinTarget ?? FOOD_DEFAULTS.proteinTargetG;
   const split = sanitizeSplit(opts.split);
@@ -304,6 +316,7 @@ export function generateWeekPlans(opts: {
           takenToday: todayIds[slot],
           prev: prevIds[slot],
           weekCounts: weekCounts[slot],
+          avoid: opts.avoid ?? [],
         });
         todayIds[slot].add(item.id);
         weekCounts[slot].set(item.id, (weekCounts[slot].get(item.id) ?? 0) + 1);
@@ -333,6 +346,7 @@ export function generateDayPlans(opts: {
   split?: MealSplitPct;
   prefs?: Record<string, MenuPref>;
   homeCook?: boolean;
+  avoid?: string[];
 }): GeneratedDayPlan[] {
   const weekStart = startOfWeekMonday(opts.date);
   const week = generateWeekPlans({
@@ -341,6 +355,7 @@ export function generateDayPlans(opts: {
     proteinTarget: opts.proteinTarget,
     split: opts.split,
     prefs: opts.prefs,
+    avoid: opts.avoid,
   });
   return week[opts.date] ?? [];
 }

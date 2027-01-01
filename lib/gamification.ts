@@ -3,6 +3,7 @@ import { addDays, startOfWeekMonday, weekdayMon0 } from "./dates";
 import { isDayLogged, isGymDay } from "./stats";
 import type { DailyLog, Meal, Workout } from "./types";
 import { round1 } from "./utils";
+import { kindLabel, routineDayFor, type Exercise, type Routine } from "./routine";
 
 export type HoyKind = "gym" | "walk" | "rest";
 
@@ -11,6 +12,10 @@ export type HoyToca = {
   title: string;
   hint: string;
   window?: string;
+  /** From his saved weekly routine, when there is one. */
+  exercises?: Exercise[];
+  minutes?: number;
+  fromRoutine?: boolean;
 };
 
 export type WeightProgress = {
@@ -30,7 +35,20 @@ export type Badge = {
   earned: boolean;
 };
 
-export function hoyToca(date: string): HoyToca {
+/** Today's training. Uses his saved weekly routine when he has one; otherwise the fixed Mon/Wed/Fri plan. */
+export function hoyToca(date: string, routine?: Routine | null): HoyToca {
+  if (routine) {
+    const day = routineDayFor(routine, date);
+    const kind: HoyKind = day.kind === "fuerza" ? "gym" : day.kind === "descanso" ? "rest" : "walk";
+    return {
+      kind,
+      title: day.title,
+      hint: day.kind === "descanso" ? "Recupera. Una caminata suave si te provoca." : `${kindLabel(day.kind)} · ${day.minutes} min`,
+      exercises: day.exercises,
+      minutes: day.minutes,
+      fromRoutine: true,
+    };
+  }
   if (isGymDay(date)) {
     return {
       kind: "gym",

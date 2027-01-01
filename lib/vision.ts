@@ -93,11 +93,11 @@ Reglas:
 - No des consejo médico. Las calorías son aproximadas (±20–30%).
 - Responde solo con el objeto estructurado.`;
 
-function gatewayOptions() {
+export function gatewayOptions(tag = "foto-comida") {
   return {
     gateway: {
       models: [...FALLBACK_MODELS],
-      tags: ["bitacora", "foto-comida"],
+      tags: ["bitacora", tag],
     },
   };
 }

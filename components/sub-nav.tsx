@@ -15,9 +15,7 @@ export function SubNav({ items }: { items: { href: string; label: string }[] }) 
             key={it.href}
             href={it.href}
             aria-current={active ? "page" : undefined}
-            className={`shrink-0 rounded-full border-2 border-[var(--ink)] px-4 py-1.5 text-sm font-semibold ${
-              active ? "bg-[var(--ink)] text-[var(--dial)]" : ""
-            }`}
+            className="chip shrink-0"
           >
             {it.label}
           </Link>
@@ -31,6 +29,11 @@ export const COMIDA_LINKS = [
   { href: "/comida", label: "Foto del plato" },
   { href: "/menu", label: "Menú" },
   { href: "/compras", label: "Compras" },
+];
+
+export const PLAN_LINKS = [
+  { href: "/plan", label: "Mi plan" },
+  { href: "/progreso", label: "Progreso" },
 ];
 
 export const SALUD_LINKS = [

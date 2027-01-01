@@ -84,8 +84,7 @@ export function ComprasView() {
   return (
     <div className="space-y-5">
       <header>
-        <p className="text-xs font-semibold text-amber-400/80">Nacional · precios aprox.</p>
-        <h1 className="font-serif mt-2 text-3xl">Lista de compras</h1>
+        <h1 className="font-serif text-3xl">Lista de compras</h1>
         <p className="mt-1 text-sm text-stone-400">
           Del menú rotativo ({list.from.slice(5)} → {list.to.slice(5)}). Plan criollo de cada día, o el que elegiste.
         </p>
@@ -124,7 +123,7 @@ export function ComprasView() {
         <p className="mt-3 font-serif text-2xl">{rd(list.totalRd)}</p>
         <p className="text-sm text-stone-400">
           comida {rd(list.foodTotalRd)}
-          {list.alcoholTotalRd ? ` · alcohol ${rd(list.alcoholTotalRd)}` : ""} · {remaining} pendientes
+          {list.alcoholTotalRd ? `, alcohol ${rd(list.alcoholTotalRd)}` : ""}, {remaining} pendientes
         </p>
         {budget.budgetRd != null && budget.remainingRd != null ? (
           <p className={`mt-2 text-sm ${budget.over ? "text-rose-200" : "text-emerald-200"}`}>
@@ -200,7 +199,7 @@ export function ComprasView() {
                       </span>
                       <span className="block text-xs text-stone-500">
                         {item.qty} {item.unit}
-                        {item.optionalAlcohol ? " · alcohol opcional" : ""}
+                        {item.optionalAlcohol ? ", alcohol opcional" : ""}
                       </span>
                     </span>
                     <span className="shrink-0 text-sm text-stone-300">{rd(item.lineTotalRd)}</span>
