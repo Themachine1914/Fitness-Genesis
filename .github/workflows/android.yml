@@ -1,0 +1,41 @@
+name: App Android
+
+on:
+  push:
+    branches: [main, android]
+    paths: ["android/**", ".github/workflows/android.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.11.1"
+      - name: Firma (si existe en los secretos)
+        env:
+          KEYSTORE_B64: ${{ secrets.BITACORA_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/bitacora.jks"
+            echo "BITACORA_KEYSTORE=$RUNNER_TEMP/bitacora.jks" >> "$GITHUB_ENV"
+          fi
+      - name: Armar APK
+        working-directory: android
+        env:
+          BITACORA_KEYSTORE_PASSWORD: ${{ secrets.BITACORA_KEYSTORE_PASSWORD }}
+        run: gradle assembleRelease --no-daemon --stacktrace
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bitacora-apk
+          path: android/app/build/outputs/apk/release/*.apk
+          retention-days: 30
