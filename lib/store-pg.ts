@@ -3,6 +3,7 @@ import { isoDay, isoStamp } from "./dates";
 import { isSplitScenario, sanitizeSplit } from "./day-plans";
 import { dedupeSamples, type HealthSample } from "./health-import";
 import { normalizeWorkout, workoutKey } from "./merge";
+import { sanitizeLadleCups } from "./portions";
 import { sanitizeAlcoholShopping, sanitizeBudgetRd } from "./products";
 import { defaultSettings, isSportId, type SportId } from "./sports";
 import type { AppSettings, DailyLog, DayFood, HealthStore, Meal, MenuPref, PlannedMeal, ShoppingCheck, Workout } from "./types";
@@ -595,6 +596,7 @@ export const pgStore: HealthStore = {
         : defaults.splitScenario,
       weeklyBudgetRd: sanitizeBudgetRd(row.weekly_budget_rd),
       alcoholShopping: sanitizeAlcoholShopping(row.alcohol_shopping),
+      ladleCups: sanitizeLadleCups(n(row.ladle_cups as number | string | null)) ?? defaults.ladleCups,
       updatedAt: isoStamp(row.updated_at),
     };
   },
@@ -619,6 +621,7 @@ export const pgStore: HealthStore = {
       weeklyBudgetRd: patch.weeklyBudgetRd !== undefined ? sanitizeBudgetRd(patch.weeklyBudgetRd) : current.weeklyBudgetRd,
       alcoholShopping:
         patch.alcoholShopping !== undefined ? sanitizeAlcoholShopping(patch.alcoholShopping) : current.alcoholShopping,
+      ladleCups: sanitizeLadleCups(patch.ladleCups) ?? current.ladleCups,
       updatedAt: new Date().toISOString(),
     };
     try {
@@ -670,6 +673,15 @@ export const pgStore: HealthStore = {
           split_merienda = excluded.split_merienda,
           updated_at = excluded.updated_at
       `;
+    }
+    if (patch.ladleCups !== undefined && sanitizeLadleCups(patch.ladleCups) != null) {
+      try {
+        await sql()`update settings set ladle_cups = ${next.ladleCups} where id = 'default'`;
+      } catch (err) {
+        // Before migration 008 the column is missing: keep the rest of the settings working.
+        if (!isMissingColumn(err)) throw err;
+        next.ladleCups = current.ladleCups;
+      }
     }
     return next;
   },

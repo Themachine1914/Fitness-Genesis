@@ -1,6 +1,7 @@
 import { APICallError, generateText, Output } from "ai";
 import { z } from "zod";
 import { DEFAULT_QUESTIONS, totalsFromItems } from "./meals";
+import { HOME_MEASURES } from "./portions";
 import { PLAN, type MealType } from "./plan";
 import type { FoodItem, MealEstimate } from "./types";
 
@@ -12,6 +13,14 @@ const itemSchema = z.object({
   carbs_g: z.number(),
   fat_g: z.number(),
   sodium_mg: z.number().describe("Sodio en mg; salsas, cubitos y quesos suben mucho"),
+  measure: z
+    .enum(HOME_MEASURES)
+    .nullable()
+    .describe("Medida casera en que se sirve: cucharón (¾ taza, el de servir arroz), cuchara, cucharadita, taza, vaso, pieza, unidad, rebanada, puñado. null si no aplica"),
+  measure_count: z
+    .number()
+    .nullable()
+    .describe("Cuántas de esa medida ves en la foto, en cuartos (0.5, 1, 1.5, 2…). kcal y macros son para esa cantidad"),
 });
 
 const estimateSchema = z.object({
@@ -38,7 +47,7 @@ const estimateSchema = z.object({
         options: z.array(z.object({ id: z.string(), label: z.string() })).min(2).max(5),
       }),
     )
-    .min(2)
+    .min(1)
     .max(3),
 });
 
@@ -79,7 +88,8 @@ Reglas:
 - Porciones realistas de casa/comedor dominicano, no de menú de dieta hospitalaria. Un hombre de ~290 lb suele servirse platos grandes.
 - Incluye sodio (mg). Sofrito, cubitos, salsas, queso frito, salami y habichuelas guisadas suben sodio. Si el total supera ~${PLAN.sodiumTargetMg} mg, dilo en notes (hipertensión).
 - Si el usuario manda una pista o corrección (p. ej. "son 2 guineos verdes"), PRIORÍZALA sobre lo que parece la foto.
-- Las preguntas de aclaración deben ser cortas, en español, con opciones de un toque (porción, aceite/fritura, salsa o bebida, tipo de plátano).
+- Para cada alimento di en qué medida casera se sirve y cuántas ves: arroz, habichuelas, moro, guisos y víveres en cucharones (1 cucharón = ¾ taza, el de servir arroz); carnes en piezas; tostones, huevos, guineos y frutas en unidades; pan y queso en rebanadas; aceite y salsas en cucharas; jugos y bebidas en vasos. kcal y macros son para la cantidad que ves.
+- La persona confirma las cantidades con botones, así que NO preguntes por porciones ni tamaños. Pregunta solo lo que la foto no deja ver: aceite o fritura, salsa, bebida, tipo de plátano. Cortas, en español, con opciones de un toque.
 - No des consejo médico. Las calorías son aproximadas (±20–30%).
 - Responde solo con el objeto estructurado.`;
 
@@ -111,6 +121,8 @@ export function itemsFromGateway(
     carbsG: item.carbs_g,
     fatG: item.fat_g,
     sodiumMg: item.sodium_mg,
+    measure: item.measure ?? undefined,
+    measureCount: item.measure_count != null && item.measure_count > 0 ? item.measure_count : undefined,
   }));
 }
 
@@ -209,7 +221,7 @@ export async function estimateFromPhoto(input: {
               type: "text",
               text: `Tipo de comida declarado: ${input.mealType}.
 ${hint ? `Pista/corrección del usuario (prioridad): ${hint}` : "Sin pista extra."}
-Identifica el plato, lista ítems con porción, kcal, proteína g, carbos g, grasa g y sodio mg. Incluye confidence 0–1 y notes. Propón 2–3 preguntas de aclaración.`,
+Identifica el plato, lista ítems con porción, medida casera y cuántas ves, kcal, proteína g, carbos g, grasa g y sodio mg. Incluye confidence 0–1 y notes. Propón 1–3 preguntas de aclaración que no sean de porción.`,
             },
             { type: "file", mediaType, data },
           ],
@@ -253,7 +265,7 @@ Estimación previa: ${JSON.stringify({
         confidence: estimate.confidence,
       })}
 Respuestas: ${JSON.stringify(answers)}
-Recalcula ítems y macros. Mantén nombres en español. Distingue guineo verde vs plátano.`,
+Las cantidades de cada ítem ya las confirmó la persona: NO las cambies (mantén measure y measure_count). Ajusta solo por las respuestas y la pista (aceite, salsa, bebida, tipo de plátano) y recalcula macros. Mantén nombres en español. Distingue guineo verde vs plátano.`,
     });
     if (!output) {
       const { applyClarifications } = await import("./meals");

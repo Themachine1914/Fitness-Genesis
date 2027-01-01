@@ -27,6 +27,8 @@ test("gateway schema maps kcal/protein_g onto FoodItem", () => {
       carbs_g: 68,
       fat_g: 0.5,
       sodium_mg: 8,
+      measure: "unidad",
+      measure_count: 2,
     },
     {
       name: "Pollo guisado",
@@ -36,6 +38,8 @@ test("gateway schema maps kcal/protein_g onto FoodItem", () => {
       carbs_g: 4,
       fat_g: 16,
       sodium_mg: 540,
+      measure: null,
+      measure_count: null,
     },
   ]);
   assert.equal(items[0].calories, 310);
@@ -52,6 +56,8 @@ test("gateway schema maps kcal/protein_g onto FoodItem", () => {
           carbs_g: 68,
           fat_g: 0.5,
           sodium_mg: 8,
+          measure: null,
+          measure_count: null,
         },
         {
           name: "Pollo guisado",
@@ -61,6 +67,8 @@ test("gateway schema maps kcal/protein_g onto FoodItem", () => {
           carbs_g: 4,
           fat_g: 16,
           sodium_mg: 1540,
+          measure: null,
+          measure_count: null,
         },
       ],
       totals: { kcal: 590, protein_g: 34, carbs_g: 72, fat_g: 16.5, sodium_mg: 1548 },

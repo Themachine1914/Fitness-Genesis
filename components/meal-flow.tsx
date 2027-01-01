@@ -4,6 +4,16 @@ import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { MEAL_TYPES, PLAN, type MealType } from "@/lib/plan";
 import { todayDate } from "@/lib/dates";
+import {
+  countChoices,
+  formatCount,
+  isHomeMeasure,
+  LADLE_CHOICES,
+  measurePlural,
+  seenInUserMeasure,
+  STANDARD_LADLE_CUPS,
+  withPortions,
+} from "@/lib/portions";
 import type { Meal, MealEstimate, PlannedMeal } from "@/lib/types";
 import { Button } from "./ui/button";
 import { Label } from "./ui/label";
@@ -31,6 +41,8 @@ export function MealFlow() {
   const [planned, setPlanned] = useState<PlannedMeal[]>([]);
   const [targets, setTargets] = useState({ calorieTarget: 2200, proteinTargetG: 180 });
   const [hint, setHint] = useState("");
+  const [counts, setCounts] = useState<Record<number, number>>({});
+  const [ladleCups, setLadleCups] = useState<number>(STANDARD_LADLE_CUPS);
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const [saved, setSaved] = useState("");
@@ -48,10 +60,25 @@ export function MealFlow() {
           proteinTargetG: d.proteinTargetG ?? 180,
         });
       });
+    fetch("/api/settings")
+      .then((r) => r.json())
+      .then((d) => {
+        if (!cancelled && typeof d?.settings?.ladleCups === "number") setLadleCups(d.settings.ladleCups);
+      })
+      .catch(() => undefined);
     return () => {
       cancelled = true;
     };
   }, [date]);
+
+  async function chooseLadle(cups: number) {
+    setLadleCups(cups);
+    await fetch("/api/settings", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ladleCups: cups }),
+    }).catch(() => undefined);
+  }
 
   async function estimatePhoto(dataUrl: string, extraHint?: string) {
     setBusy("Leyendo el plato…");
@@ -70,6 +97,7 @@ export function MealFlow() {
     const d = (await res.json()) as { estimate: MealEstimate };
     setEstimate(d.estimate);
     setRefined(null);
+    setCounts({});
   }
 
   async function onFile(file: File) {
@@ -95,7 +123,7 @@ export function MealFlow() {
     const res = await fetch("/api/meals/refine", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ estimate, answers, hint: hint || undefined }),
+      body: JSON.stringify({ estimate: withPortions(estimate, counts, ladleCups), answers, hint: hint || undefined }),
     });
     setBusy("");
     if (!res.ok) {
@@ -108,7 +136,7 @@ export function MealFlow() {
   }
 
   async function save() {
-    const meal = refined ?? estimate;
+    const meal = shown;
     if (!meal) return;
     setBusy("Guardando…");
     const res = await fetch("/api/meals", {
@@ -131,6 +159,7 @@ export function MealFlow() {
     setRefined(null);
     setPreview("");
     setAnswers({});
+    setCounts({});
   }
 
   async function remove(id: string) {
@@ -138,7 +167,10 @@ export function MealFlow() {
     setMeals((m) => m.filter((x) => x.id !== id));
   }
 
-  const shown = refined ?? estimate;
+  const base = refined ?? estimate;
+  // After the AI adjusts, its items already carry his portions; before that, apply the taps.
+  const shown = base ? withPortions(base, refined ? {} : counts, ladleCups) : null;
+  const usesLadle = Boolean(base?.items.some((it) => it.measure === "cucharón"));
   const questionsReady =
     estimate && estimate.questions.every((q) => answers[q.id]) && !refined;
   const plannedMeal = planned.find((p) => p.mealType === mealType);
@@ -238,7 +270,7 @@ export function MealFlow() {
 
       {estimate && !refined ? (
         <section className="space-y-3 rounded-3xl border border-white/8 bg-white/4 p-4">
-          <h2 className="font-medium">¿Aclaramos 2–3 cosas?</h2>
+          <h2 className="font-medium">¿Algo que la foto no deja ver?</h2>
           {estimate.questions.map((q) => (
             <div key={q.id}>
               <p className="mb-2 text-sm">{q.prompt}</p>
@@ -259,7 +291,7 @@ export function MealFlow() {
             </div>
           ))}
           <Button className="w-full" disabled={!questionsReady || Boolean(busy)} onClick={refine}>
-            Recalcular
+            Ajustar con mis respuestas
           </Button>
         </section>
       ) : null}
@@ -283,6 +315,58 @@ export function MealFlow() {
             C {Math.round(shown.carbsG)} · G {Math.round(shown.fatG)} · Na {Math.round(shown.sodiumMg)} mg
             {shown.sodiumMg >= PLAN.sodiumTargetMg ? " · sodio alto (HTN)" : ""}
           </p>
+          {!refined && estimate?.items.some((it) => isHomeMeasure(it.measure)) ? (
+            <div className="space-y-3 rounded-2xl bg-black/25 p-3">
+              <p className="text-sm">¿Cuánto te serviste? Toca si no es lo que vio la foto.</p>
+              {estimate.items.map((item, i) =>
+                isHomeMeasure(item.measure) ? (
+                  <div key={`pick-${item.name}-${i}`}>
+                    <p className="mb-1 text-xs text-stone-400">
+                      {item.name} · {measurePlural(item.measure)}
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      {countChoices(seenInUserMeasure(item, ladleCups)).map((n) => {
+                        const active = (counts[i] ?? seenInUserMeasure(item, ladleCups)) === n;
+                        return (
+                          <button
+                            key={n}
+                            type="button"
+                            aria-pressed={active}
+                            onClick={() => setCounts((c) => ({ ...c, [i]: n }))}
+                            className={`min-w-11 rounded-full px-3 py-2 text-sm ${
+                              active ? "bg-amber-400 text-stone-950" : "bg-white/8 text-stone-200"
+                            }`}
+                          >
+                            {formatCount(n)}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ) : null,
+              )}
+              {usesLadle ? (
+                <div>
+                  <p className="mb-1 text-xs text-stone-400">Mi cucharón (mídelo una vez con una taza)</p>
+                  <div className="flex flex-wrap gap-2">
+                    {LADLE_CHOICES.map((cups) => (
+                      <button
+                        key={cups}
+                        type="button"
+                        aria-pressed={ladleCups === cups}
+                        onClick={() => void chooseLadle(cups)}
+                        className={`rounded-full px-3 py-2 text-xs ${
+                          ladleCups === cups ? "bg-amber-400 text-stone-950" : "bg-white/8 text-stone-300"
+                        }`}
+                      >
+                        {formatCount(cups)} taza
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
+            </div>
+          ) : null}
           <ul className="space-y-1 text-sm">
             {shown.items.map((item, i) => (
               <li key={`${item.name}-${i}`} className="flex justify-between gap-3">
@@ -301,11 +385,9 @@ export function MealFlow() {
               ))}
             </ul>
           ) : null}
-          {refined ? (
-            <Button className="w-full" onClick={save} disabled={Boolean(busy)}>
-              Guardar en el día
-            </Button>
-          ) : null}
+          <Button className="w-full" onClick={save} disabled={Boolean(busy)}>
+            Guardar en el día
+          </Button>
         </section>
       ) : null}
 
