@@ -10,6 +10,7 @@ import { Suspense } from "react";
 function LoginForm() {
   const router = useRouter();
   const params = useSearchParams();
+  const [user, setUser] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
@@ -21,7 +22,7 @@ function LoginForm() {
     const res = await fetch("/api/login", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ password }),
+      body: JSON.stringify({ user, password }),
     });
     setPending(false);
     if (!res.ok) {
@@ -35,14 +36,22 @@ function LoginForm() {
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-lg flex-col justify-center px-6 py-10">
-      <p className="text-xs font-semibold uppercase tracking-[0.2em] text-amber-400/80">
-        Plan 12 semanas
-      </p>
-      <h1 className="font-serif mt-3 text-4xl leading-tight text-stone-50">Bitácora de Genesis</h1>
-      <p className="mt-3 max-w-sm text-stone-400">
-        Peso, presión, sueño y comidas. Para que el coach de IA pueda leerte cada día.
+      <h1 className="font-serif text-4xl leading-tight">Bitácora</h1>
+      <p className="mt-3 max-w-sm text-[var(--muted)]">
+        Peso, presión, sueño, comidas y tu plan de ejercicio, en un solo lugar.
       </p>
       <form onSubmit={onSubmit} className="mt-10 space-y-4">
+        <div className="space-y-2">
+          <Label htmlFor="user">Usuario</Label>
+          <Input
+            id="user"
+            autoComplete="username"
+            autoCapitalize="none"
+            placeholder="Déjalo vacío si eres Genesis"
+            value={user}
+            onChange={(e) => setUser(e.target.value)}
+          />
+        </div>
         <div className="space-y-2">
           <Label htmlFor="password">Contraseña</Label>
           <Input
@@ -54,7 +63,7 @@ function LoginForm() {
             required
           />
         </div>
-        {error ? <p className="text-sm text-rose-300">{error}</p> : null}
+        {error ? <p className="text-sm text-[var(--needle)]">{error}</p> : null}
         <Button type="submit" className="w-full" disabled={pending}>
           {pending ? "Entrando…" : "Entrar"}
         </Button>

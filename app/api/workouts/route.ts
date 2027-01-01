@@ -3,22 +3,21 @@ import { json, requireUser } from "@/lib/http";
 import { normalizeWorkout } from "@/lib/merge";
 import { parseDistanceKm, parseDurationMin, parseEnergyKcal, parseFlexibleDateTime, parseHeartRate } from "@/lib/parse-qty";
 import { inferSport, isSportId } from "@/lib/sports";
-import { getStore } from "@/lib/store";
 import { nid, num } from "@/lib/utils";
 
 export async function GET(req: Request) {
-  const denied = await requireUser();
-  if (denied) return denied;
+  const who = await requireUser();
+  if (who instanceof Response) return who;
   const url = new URL(req.url);
   const from = url.searchParams.get("from") ?? todayDate();
   const to = url.searchParams.get("to") ?? todayDate();
   if (!isValidDate(from) || !isValidDate(to)) return json({ error: "Fecha inválida" }, 400);
-  return json({ workouts: await getStore().listWorkouts(from, to) });
+  return json({ workouts: await who.store.listWorkouts(from, to) });
 }
 
 export async function POST(req: Request) {
-  const denied = await requireUser();
-  if (denied) return denied;
+  const who = await requireUser();
+  if (who instanceof Response) return who;
   const body = (await req.json().catch(() => null)) as {
     date?: string;
     sport?: string;
@@ -47,7 +46,7 @@ export async function POST(req: Request) {
   const durationMin = parseDurationMin(body?.durationMin ?? body?.duration);
   const distanceKm = parseDistanceKm(body?.distanceKm ?? body?.distance);
   const start = parseFlexibleDateTime(body?.start);
-  const workout = await getStore().upsertWorkout(
+  const workout = await who.store.upsertWorkout(
     normalizeWorkout({
       id: nid("wo"),
       date,
@@ -73,10 +72,10 @@ export async function POST(req: Request) {
 }
 
 export async function DELETE(req: Request) {
-  const denied = await requireUser();
-  if (denied) return denied;
+  const who = await requireUser();
+  if (who instanceof Response) return who;
   const id = new URL(req.url).searchParams.get("id");
   if (!id) return json({ error: "Falta id" }, 400);
-  await getStore().deleteWorkout(id);
+  await who.store.deleteWorkout(id);
   return json({ ok: true });
 }

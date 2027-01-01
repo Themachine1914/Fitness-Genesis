@@ -1,7 +1,6 @@
 import { dailyFromSamples, parseHealthImport, touchedDays } from "@/lib/health-import";
 import { json, requireIngest } from "@/lib/http";
 import { logHasValues, mergeLogFields } from "@/lib/merge";
-import { getStore } from "@/lib/store";
 
 export const maxDuration = 60;
 
@@ -23,14 +22,14 @@ function logSync(status: number, fields: Record<string, unknown>) {
 
 export async function POST(req: Request) {
   const bytes = Number(req.headers.get("content-length")) || undefined;
-  const denied = requireIngest(req);
-  if (denied) {
+  const who = await requireIngest(req);
+  if (who instanceof Response) {
     const auth = req.headers.get("authorization") ?? "";
     logSync(401, {
       reason: !auth ? "sin encabezado Authorization" : auth.startsWith("Bearer ") && auth.length > 7 ? "token no coincide" : "encabezado sin 'Bearer <token>'",
       bytes,
     });
-    return denied;
+    return who;
   }
 
   const raw = await req.json().catch(() => null);
@@ -41,7 +40,7 @@ export async function POST(req: Request) {
 
   const parsed = parseHealthImport(raw);
   const warnings = [...parsed.warnings];
-  const store = getStore();
+  const store = who.store;
 
   let samplesSaved = 0;
   try {

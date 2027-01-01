@@ -3,18 +3,17 @@ import { json, requireUser } from "@/lib/http";
 import { sanitizeAlcoholShopping, sanitizeBudgetRd } from "@/lib/products";
 import { sanitizeLadleCups } from "@/lib/portions";
 import { isSportId } from "@/lib/sports";
-import { getStore } from "@/lib/store";
 import type { MealSplitPct } from "@/lib/plan";
 
 export async function GET() {
-  const denied = await requireUser();
-  if (denied) return denied;
-  return json({ settings: await getStore().getSettings() });
+  const who = await requireUser();
+  if (who instanceof Response) return who;
+  return json({ settings: await who.store.getSettings() });
 }
 
 export async function PUT(req: Request) {
-  const denied = await requireUser();
-  if (denied) return denied;
+  const who = await requireUser();
+  if (who instanceof Response) return who;
   const body = (await req.json().catch(() => null)) as {
     sportFocus?: string;
     weeklySessionTarget?: number;
@@ -31,7 +30,7 @@ export async function PUT(req: Request) {
     return json({ error: "Deporte no válido" }, 400);
   }
   const splitScenario = isSplitScenario(body.splitScenario) ? body.splitScenario : undefined;
-  const settings = await getStore().updateSettings({
+  const settings = await who.store.updateSettings({
     sportFocus: body.sportFocus && isSportId(body.sportFocus) ? body.sportFocus : undefined,
     weeklySessionTarget: body.weeklySessionTarget,
     calorieTarget: body.calorieTarget,

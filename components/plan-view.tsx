@@ -150,6 +150,15 @@ function ProfileSection({ profile, onSaved }: { profile: Profile; onSaved: (p: P
       <section className="panel p-5">
         <SectionHead step={1} title="Con qué cuentas" />
         <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-[15px]">
+          {profile.startWeightLb || profile.goalWeightLb ? (
+            <>
+              <dt className="text-[var(--muted)]">Meta</dt>
+              <dd>
+                {profile.startWeightLb ? `${profile.startWeightLb} lb` : "—"} a {profile.goalWeightLb ? `${profile.goalWeightLb} lb` : "—"}
+                {profile.weeks ? ` en ${profile.weeks} semanas` : ""}
+              </dd>
+            </>
+          ) : null}
           <dt className="text-[var(--muted)]">Dónde</dt>
           <dd>{place}</dd>
           <dt className="text-[var(--muted)]">Equipo</dt>
@@ -182,6 +191,47 @@ function ProfileSection({ profile, onSaved }: { profile: Profile; onSaved: (p: P
     <section className="panel p-5">
       <SectionHead step={1} title="Con qué cuentas" note="Esto es lo que la IA usa para armarte la rutina." />
       <div className="space-y-5">
+        <fieldset className="space-y-3">
+          <legend className="mb-1 text-sm font-semibold">Tu meta</legend>
+          <p className="text-[13px] text-[var(--muted)]">Lo que dejes vacío se queda como está.</p>
+          <div className="grid grid-cols-2 gap-3">
+            <div className="col-span-2">
+              <Label htmlFor="g-name">Tu nombre</Label>
+              <Input id="g-name" className="mt-1" value={draft.displayName} onChange={(e) => set("displayName", e.target.value)} />
+            </div>
+            <NumberField id="g-age" label="Edad" value={draft.age} onChange={(v) => set("age", v)} />
+            <div>
+              <p className="mb-1 text-sm font-semibold">Sexo</p>
+              <div className="flex gap-2">
+                <Chip on={draft.sex === "male"} onClick={() => set("sex", "male")}>Hombre</Chip>
+                <Chip on={draft.sex === "female"} onClick={() => set("sex", "female")}>Mujer</Chip>
+              </div>
+            </div>
+            <NumberField id="g-start" label="Peso al empezar (lb)" value={draft.startWeightLb} onChange={(v) => set("startWeightLb", v)} />
+            <NumberField id="g-goal" label="Peso meta (lb)" value={draft.goalWeightLb} onChange={(v) => set("goalWeightLb", v)} />
+            <div>
+              <Label htmlFor="g-date">Fecha de inicio</Label>
+              <Input
+                id="g-date"
+                className="mt-1"
+                type="date"
+                value={draft.startDate ?? ""}
+                onChange={(e) => set("startDate", e.target.value || null)}
+              />
+            </div>
+            <NumberField id="g-weeks" label="Semanas del plan" value={draft.weeks} onChange={(v) => set("weeks", v)} />
+          </div>
+          <div>
+            <Label htmlFor="g-cond">Condiciones de salud que la app debe tomar en cuenta</Label>
+            <Input
+              id="g-cond"
+              className="mt-1"
+              placeholder="Presión alta, diabetes…"
+              value={draft.conditionsText}
+              onChange={(e) => set("conditionsText", e.target.value)}
+            />
+          </div>
+        </fieldset>
         <fieldset>
           <legend className="mb-2 text-sm font-semibold">Dónde entrenas</legend>
           <div className="flex flex-wrap gap-2">
@@ -311,6 +361,34 @@ function ProfileSection({ profile, onSaved }: { profile: Profile; onSaved: (p: P
         </div>
       </div>
     </section>
+  );
+}
+
+function NumberField({
+  id,
+  label,
+  value,
+  onChange,
+}: {
+  id: string;
+  label: string;
+  value: number | null;
+  onChange: (v: number | null) => void;
+}) {
+  return (
+    <div>
+      <Label htmlFor={id}>{label}</Label>
+      <Input
+        id={id}
+        className="mt-1"
+        inputMode="decimal"
+        value={value ?? ""}
+        onChange={(e) => {
+          const n = Number(e.target.value.replace(",", ".").replace(/[^\d.]/g, ""));
+          onChange(e.target.value.trim() && Number.isFinite(n) && n > 0 ? n : null);
+        }}
+      />
+    </div>
   );
 }
 

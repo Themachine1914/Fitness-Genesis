@@ -100,15 +100,19 @@ function fromLog(row: LogRow): DailyLog {
   };
 }
 
-export const pgStore: HealthStore = {
+/** Everything the app stores for one person. Every query is limited to `u`. */
+export function pgStoreFor(u: string): HealthStore {
+  // Genesis's settings row predates accounts and is still called "default".
+  const settingsId = u === "genesis" ? "default" : u;
+  const self: HealthStore = {
   async getLog(date) {
-    const rows = await sql()`select * from daily_logs where date = ${date}::date`;
+    const rows = await sql()`select * from daily_logs where user_id = ${u} and date = ${date}::date`;
     return rows[0] ? fromLog(rows[0] as LogRow) : undefined;
   },
   async listLogs(from, to) {
     const rows = await sql()`
       select * from daily_logs
-      where date >= ${from}::date and date <= ${to}::date
+      where user_id = ${u} and date >= ${from}::date and date <= ${to}::date
       order by date
     `;
     return (rows as unknown as LogRow[]).map(fromLog);
@@ -116,11 +120,11 @@ export const pgStore: HealthStore = {
   async upsertLog(log) {
     const rows = await sql()`
       insert into daily_logs (
-        date, weight_lb, waist_in, bp_systolic, bp_diastolic, pulse,
+        user_id, date, weight_lb, waist_in, bp_systolic, bp_diastolic, pulse,
         sleep_hours, bedtime, steps, active_calories, resting_hr, hrv_ms, alcohol_drinks,
         calories_manual, protein_manual_g, mood, stress, hunger, notes, source, updated_at
       ) values (
-        ${log.date}::date, ${log.weightLb ?? null}, ${log.waistIn ?? null},
+        ${u}, ${log.date}::date, ${log.weightLb ?? null}, ${log.waistIn ?? null},
         ${log.bpSystolic ?? null}, ${log.bpDiastolic ?? null}, ${log.pulse ?? null},
         ${log.sleepHours ?? null}, ${log.bedtime ?? null}, ${log.steps ?? null}, ${log.activeCalories ?? null},
         ${log.restingHr ?? null}, ${log.hrvMs ?? null}, ${log.alcoholDrinks ?? null},
@@ -128,7 +132,7 @@ export const pgStore: HealthStore = {
         ${log.mood ?? null}, ${log.stress ?? null}, ${log.hunger ?? null}, ${log.notes ?? null},
         ${log.source ?? null}, ${log.updatedAt}
       )
-      on conflict (date) do update set
+      on conflict (user_id, date) do update set
         weight_lb = excluded.weight_lb,
         waist_in = excluded.waist_in,
         bp_systolic = excluded.bp_systolic,
@@ -156,7 +160,7 @@ export const pgStore: HealthStore = {
   async listWorkouts(from, to) {
     const rows = await sql()`
       select * from workouts
-      where date >= ${from}::date and date <= ${to}::date
+      where user_id = ${u} and date >= ${from}::date and date <= ${to}::date
       order by date, created_at
     `;
     return rows.map((r) =>
@@ -188,9 +192,9 @@ export const pgStore: HealthStore = {
     const key = workout.externalId || workoutKey(w);
     let existing: { id: string }[] = [];
     try {
-      existing = (await sql()`select id from workouts where external_id = ${key} limit 1`) as { id: string }[];
+      existing = (await sql()`select id from workouts where user_id = ${u} and external_id = ${key} limit 1`) as { id: string }[];
       if (!existing[0] && w.start) {
-        existing = (await sql()`select id from workouts where start_at = ${w.start} limit 1`) as { id: string }[];
+        existing = (await sql()`select id from workouts where user_id = ${u} and start_at = ${w.start} limit 1`) as { id: string }[];
       }
     } catch {
       existing = [];
@@ -199,11 +203,11 @@ export const pgStore: HealthStore = {
     try {
       await sql()`
         insert into workouts (
-          id, date, type, sport, title, duration_min, avg_hr, max_hr, rpe, distance_km,
+          user_id, id, date, type, sport, title, duration_min, avg_hr, max_hr, rpe, distance_km,
           pace_min_per_km, speed_kmh, laps, indoor, active_kcal, notes, start_at, source, external_id
         )
         values (
-          ${id}, ${w.date}::date, ${w.type}, ${w.sport}, ${w.title ?? null},
+          ${u}, ${id}, ${w.date}::date, ${w.type}, ${w.sport}, ${w.title ?? null},
           ${w.durationMin ?? null}, ${w.avgHr ?? null}, ${w.maxHr ?? null}, ${w.rpe ?? null}, ${w.distanceKm ?? null},
           ${w.paceMinPerKm ?? null}, ${w.speedKmh ?? null}, ${w.laps ?? null},
           ${w.indoor ?? null}, ${w.activeKcal ?? null}, ${w.notes ?? null}, ${w.start ?? null}, ${w.source}, ${key}
@@ -231,11 +235,11 @@ export const pgStore: HealthStore = {
       if (!isMissingColumn(err)) throw err;
       await sql()`
         insert into workouts (
-          id, date, type, sport, title, duration_min, avg_hr, rpe, distance_km,
+          user_id, id, date, type, sport, title, duration_min, avg_hr, rpe, distance_km,
           pace_min_per_km, speed_kmh, laps, indoor, notes, start_at, source, external_id
         )
         values (
-          ${id}, ${w.date}::date, ${w.type}, ${w.sport}, ${w.title ?? null},
+          ${u}, ${id}, ${w.date}::date, ${w.type}, ${w.sport}, ${w.title ?? null},
           ${w.durationMin ?? null}, ${w.avgHr ?? null}, ${w.rpe ?? null}, ${w.distanceKm ?? null},
           ${w.paceMinPerKm ?? null}, ${w.speedKmh ?? null}, ${w.laps ?? null},
           ${w.indoor ?? null}, ${w.notes ?? null}, ${w.start ?? null}, ${w.source}, ${key}
@@ -261,12 +265,12 @@ export const pgStore: HealthStore = {
     return { ...w, id, externalId: key };
   },
   async deleteWorkout(id) {
-    await sql()`delete from workouts where id = ${id} or external_id = ${id}`;
+    await sql()`delete from workouts where user_id = ${u} and (id = ${id} or external_id = ${id})`;
   },
   async listMeals(from, to) {
     const rows = await sql()`
       select * from meals
-      where date >= ${from}::date and date <= ${to}::date
+      where user_id = ${u} and date >= ${from}::date and date <= ${to}::date
       order by created_at
     `;
     return rows.map(
@@ -293,10 +297,10 @@ export const pgStore: HealthStore = {
     const db = sql();
     await db`
       insert into meals (
-        id, date, meal_type, description, items, calories, protein_g, carbs_g,
+        user_id, id, date, meal_type, description, items, calories, protein_g, carbs_g,
         fat_g, sodium_mg, answers, photo_thumb, used_ai, created_at
       ) values (
-        ${meal.id}, ${meal.date}::date, ${meal.mealType}, ${meal.description},
+        ${u}, ${meal.id}, ${meal.date}::date, ${meal.mealType}, ${meal.description},
         ${db.json(meal.items as never)}, ${meal.calories}, ${meal.proteinG}, ${meal.carbsG},
         ${meal.fatG}, ${meal.sodiumMg}, ${db.json(meal.answers as never)},
         ${meal.photoThumb ?? null}, ${meal.usedAi}, ${meal.createdAt}
@@ -305,7 +309,7 @@ export const pgStore: HealthStore = {
     return meal;
   },
   async deleteMeal(id) {
-    await sql()`delete from meals where id = ${id}`;
+    await sql()`delete from meals where user_id = ${u} and id = ${id}`;
   },
   async updateMeal(meal) {
     const db = sql();
@@ -318,7 +322,7 @@ export const pgStore: HealthStore = {
         carbs_g = ${meal.carbsG},
         fat_g = ${meal.fatG},
         sodium_mg = ${meal.sodiumMg}
-      where id = ${meal.id}
+      where user_id = ${u} and id = ${meal.id}
     `;
     return meal;
   },
@@ -326,7 +330,7 @@ export const pgStore: HealthStore = {
     try {
       const rows = await sql()`
         select * from planned_meals
-        where date >= ${from}::date and date <= ${to}::date
+        where user_id = ${u} and date >= ${from}::date and date <= ${to}::date
         order by created_at
       `;
     return rows.map(
@@ -355,10 +359,10 @@ export const pgStore: HealthStore = {
     try {
       await sql()`
         insert into planned_meals (
-          id, date, meal_type, menu_item_id, name, portion, calories, protein_g,
+          user_id, id, date, meal_type, menu_item_id, name, portion, calories, protein_g,
           scale, low_sodium, day_style, created_at
         ) values (
-          ${plan.id}, ${plan.date}::date, ${plan.mealType}, ${plan.menuItemId},
+          ${u}, ${plan.id}, ${plan.date}::date, ${plan.mealType}, ${plan.menuItemId},
           ${plan.name}, ${plan.portion}, ${plan.calories}, ${plan.proteinG},
           ${plan.scale ?? null}, ${plan.lowSodium ?? null}, ${plan.dayStyle ?? null}, ${plan.createdAt}
         )
@@ -373,7 +377,7 @@ export const pgStore: HealthStore = {
   },
   async deletePlanned(id) {
     try {
-      await sql()`delete from planned_meals where id = ${id}`;
+      await sql()`delete from planned_meals where user_id = ${u} and id = ${id}`;
     } catch (err) {
       if (isMissingRelation(err)) return;
       throw err;
@@ -384,10 +388,10 @@ export const pgStore: HealthStore = {
       const db = sql();
       await db`
         delete from planned_meals
-        where date = ${date}::date and meal_type in ${db(mealTypes)}
+        where user_id = ${u} and date = ${date}::date and meal_type in ${db(mealTypes)}
       `;
       for (const plan of meals) {
-        await pgStore.addPlanned(plan);
+        await self.addPlanned(plan);
       }
       return meals;
     } catch (err) {
@@ -399,7 +403,7 @@ export const pgStore: HealthStore = {
   },
   async getDayFood(date) {
     try {
-      const rows = await sql()`select * from day_food_plans where date = ${date}::date limit 1`;
+      const rows = await sql()`select * from day_food_plans where user_id = ${u} and date = ${date}::date limit 1`;
       const row = rows[0];
       if (!row) return undefined;
       return {
@@ -417,9 +421,9 @@ export const pgStore: HealthStore = {
   async upsertDayFood(row) {
     try {
       await sql()`
-        insert into day_food_plans (date, calorie_target, chosen_style, split_scenario, updated_at)
-        values (${row.date}::date, ${row.calorieTarget}, ${row.chosenStyle}, ${row.splitScenario}, ${row.updatedAt})
-        on conflict (date) do update set
+        insert into day_food_plans (user_id, date, calorie_target, chosen_style, split_scenario, updated_at)
+        values (${u}, ${row.date}::date, ${row.calorieTarget}, ${row.chosenStyle}, ${row.splitScenario}, ${row.updatedAt})
+        on conflict (user_id, date) do update set
           calorie_target = excluded.calorie_target,
           chosen_style = excluded.chosen_style,
           split_scenario = excluded.split_scenario,
@@ -432,9 +436,9 @@ export const pgStore: HealthStore = {
       }
       if (isMissingColumn(err)) {
         await sql()`
-          insert into day_food_plans (date, calorie_target, chosen_style, updated_at)
-          values (${row.date}::date, ${row.calorieTarget}, ${row.chosenStyle}, ${row.updatedAt})
-          on conflict (date) do update set
+          insert into day_food_plans (user_id, date, calorie_target, chosen_style, updated_at)
+          values (${u}, ${row.date}::date, ${row.calorieTarget}, ${row.chosenStyle}, ${row.updatedAt})
+          on conflict (user_id, date) do update set
             calorie_target = excluded.calorie_target,
             chosen_style = excluded.chosen_style,
             updated_at = excluded.updated_at
@@ -448,7 +452,7 @@ export const pgStore: HealthStore = {
     try {
       const rows = await sql()`
         select * from shopping_checks
-        where range_start = ${rangeStart}::date and weeks = ${weeks}
+        where user_id = ${u} and range_start = ${rangeStart}::date and weeks = ${weeks}
       `;
       return rows.map(
         (r) =>
@@ -468,9 +472,9 @@ export const pgStore: HealthStore = {
   async upsertShoppingCheck(row) {
     try {
       await sql()`
-        insert into shopping_checks (product_id, range_start, weeks, bought, updated_at)
-        values (${row.productId}, ${row.rangeStart}::date, ${row.weeks}, ${row.bought}, ${row.updatedAt})
-        on conflict (product_id, range_start, weeks) do update set
+        insert into shopping_checks (user_id, product_id, range_start, weeks, bought, updated_at)
+        values (${u}, ${row.productId}, ${row.rangeStart}::date, ${row.weeks}, ${row.bought}, ${row.updatedAt})
+        on conflict (user_id, product_id, range_start, weeks) do update set
           bought = excluded.bought,
           updated_at = excluded.updated_at
       `;
@@ -484,7 +488,7 @@ export const pgStore: HealthStore = {
   },
   async getPrefs() {
     try {
-      const rows = await sql()`select * from menu_prefs`;
+      const rows = await sql()`select * from menu_prefs where user_id = ${u}`;
       const out: Record<string, MenuPref> = {};
       for (const r of rows) {
         const id = String(r.menu_item_id);
@@ -508,9 +512,9 @@ export const pgStore: HealthStore = {
       const swapsIn = kind === "swapIn" ? 1 : 0;
       const swapsOut = kind === "swapOut" ? 1 : 0;
       const rows = await sql()`
-        insert into menu_prefs (menu_item_id, picks, swaps_in, swaps_out, updated_at)
-        values (${itemId}, ${picks}, ${swapsIn}, ${swapsOut}, ${new Date().toISOString()})
-        on conflict (menu_item_id) do update set
+        insert into menu_prefs (user_id, menu_item_id, picks, swaps_in, swaps_out, updated_at)
+        values (${u}, ${itemId}, ${picks}, ${swapsIn}, ${swapsOut}, ${new Date().toISOString()})
+        on conflict (user_id, menu_item_id) do update set
           picks = menu_prefs.picks + ${picks},
           swaps_in = menu_prefs.swaps_in + ${swapsIn},
           swaps_out = menu_prefs.swaps_out + ${swapsOut},
@@ -538,8 +542,8 @@ export const pgStore: HealthStore = {
     for (let i = 0; i < rows.length; i += 1000) {
       const chunk = rows.slice(i, i + 1000);
       await db`
-        insert into health_samples (metric, start_at, source, end_at, day, value, unit, origin, extra, received_at)
-        select metric, start_at, source, end_at, day, value, unit, origin, extra::jsonb, now()
+        insert into health_samples (user_id, metric, start_at, source, end_at, day, value, unit, origin, extra, received_at)
+        select ${u}, metric, start_at, source, end_at, day, value, unit, origin, extra::jsonb, now()
         from unnest(
           ${chunk.map((r) => r.metric)}::text[],
           ${chunk.map((r) => r.start)}::timestamptz[],
@@ -551,7 +555,7 @@ export const pgStore: HealthStore = {
           ${chunk.map((r) => r.origin)}::text[],
           ${chunk.map((r) => (r.extra ? JSON.stringify(r.extra) : null))}::text[]
         ) as t(metric, start_at, source, end_at, day, value, unit, origin, extra)
-        on conflict (metric, start_at, source) do update set
+        on conflict (user_id, metric, start_at, source) do update set
           end_at = excluded.end_at,
           day = excluded.day,
           value = excluded.value,
@@ -567,7 +571,7 @@ export const pgStore: HealthStore = {
   async listHealthSamples(fromDay, toDay) {
     const rows = await sql()`
       select * from health_samples
-      where day >= ${fromDay}::date and day <= ${toDay}::date
+      where user_id = ${u} and day >= ${fromDay}::date and day <= ${toDay}::date
       order by start_at
     `;
     return rows.map(
@@ -587,8 +591,8 @@ export const pgStore: HealthStore = {
   },
   async recordHealthImport(row) {
     await sql()`
-      insert into health_imports (origin, samples, workouts, days, warnings)
-      values (${row.origin}, ${row.samples}, ${row.workouts}, ${row.days}::text[], ${row.warnings.slice(0, 50)}::text[])
+      insert into health_imports (user_id, origin, samples, workouts, days, warnings)
+      values (${u}, ${row.origin}, ${row.samples}, ${row.workouts}, ${row.days}::text[], ${row.warnings.slice(0, 50)}::text[])
     `;
   },
   async getScannedFood(barcode) {
@@ -625,7 +629,7 @@ export const pgStore: HealthStore = {
   },
   async getDoc(key) {
     try {
-      const rows = await sql()`select data, updated_at from plan_docs where key = ${key} limit 1`;
+      const rows = await sql()`select data, updated_at from plan_docs where user_id = ${u} and key = ${key} limit 1`;
       const row = rows[0];
       if (!row) return undefined;
       const data = jsonObject(row.data) ?? {};
@@ -640,14 +644,14 @@ export const pgStore: HealthStore = {
     const updatedAt = new Date().toISOString();
     const body = { ...data, updatedAt };
     await sql()`
-      insert into plan_docs (key, data, updated_at)
-      values (${key}, ${JSON.stringify(body)}::jsonb, ${updatedAt})
-      on conflict (key) do update set data = excluded.data, updated_at = excluded.updated_at
+      insert into plan_docs (user_id, key, data, updated_at)
+      values (${u}, ${key}, ${JSON.stringify(body)}::jsonb, ${updatedAt})
+      on conflict (user_id, key) do update set data = excluded.data, updated_at = excluded.updated_at
     `;
     return body;
   },
   async getSettings() {
-    const rows = await sql()`select * from settings where id = 'default' limit 1`;
+    const rows = await sql()`select * from settings where id = ${settingsId} limit 1`;
     const row = rows[0];
     const defaults = defaultSettings();
     if (!row) return defaults;
@@ -672,7 +676,7 @@ export const pgStore: HealthStore = {
     };
   },
   async updateSettings(patch) {
-    const current = await pgStore.getSettings();
+    const current = await self.getSettings();
     const next = {
       sportFocus: isSportId(patch.sportFocus) ? patch.sportFocus : current.sportFocus,
       weeklySessionTarget:
@@ -703,7 +707,7 @@ export const pgStore: HealthStore = {
           split_scenario, weekly_budget_rd, alcohol_shopping, updated_at
         )
         values (
-          'default', ${next.sportFocus}, ${next.weeklySessionTarget}, ${next.calorieTarget}, ${next.proteinTargetG},
+          ${settingsId}, ${next.sportFocus}, ${next.weeklySessionTarget}, ${next.calorieTarget}, ${next.proteinTargetG},
           ${next.mealSplit.desayuno}, ${next.mealSplit.almuerzo}, ${next.mealSplit.cena}, ${next.mealSplit.merienda},
           ${next.splitScenario}, ${next.weeklyBudgetRd}, ${next.alcoholShopping}, ${next.updatedAt}
         )
@@ -729,7 +733,7 @@ export const pgStore: HealthStore = {
           split_desayuno, split_almuerzo, split_cena, split_merienda, updated_at
         )
         values (
-          'default', ${next.sportFocus}, ${next.weeklySessionTarget}, ${next.calorieTarget}, ${next.proteinTargetG},
+          ${settingsId}, ${next.sportFocus}, ${next.weeklySessionTarget}, ${next.calorieTarget}, ${next.proteinTargetG},
           ${next.mealSplit.desayuno}, ${next.mealSplit.almuerzo}, ${next.mealSplit.cena}, ${next.mealSplit.merienda},
           ${next.updatedAt}
         )
@@ -747,7 +751,7 @@ export const pgStore: HealthStore = {
     }
     if (patch.ladleCups !== undefined && sanitizeLadleCups(patch.ladleCups) != null) {
       try {
-        await sql()`update settings set ladle_cups = ${next.ladleCups} where id = 'default'`;
+        await sql()`update settings set ladle_cups = ${next.ladleCups} where id = ${settingsId}`;
       } catch (err) {
         // Before migration 008 the column is missing: keep the rest of the settings working.
         if (!isMissingColumn(err)) throw err;
@@ -757,3 +761,5 @@ export const pgStore: HealthStore = {
     return next;
   },
 };
+  return self;
+}

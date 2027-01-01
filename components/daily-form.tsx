@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { PLAN } from "@/lib/plan";
 import { todayDate } from "@/lib/dates";
 import { SPORTS, formatWorkoutLine, sportHas, type SportId } from "@/lib/sports";
 import type { DailyLog, Workout } from "@/lib/types";
@@ -116,7 +115,7 @@ export function DailyForm() {
       </header>
 
       <Label htmlFor="date">Fecha</Label>
-      <Input id="date" type="date" value={date} min={PLAN.startDate} max={PLAN.endDate} onChange={(e) => setDate(e.target.value)} />
+      <Input id="date" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
 
       <section className="rounded-3xl border border-amber-400/20 bg-amber-400/8 p-4 space-y-3">
         <h2 className="font-medium">Check-in (10 s)</h2>

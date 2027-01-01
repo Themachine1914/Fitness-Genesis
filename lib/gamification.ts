@@ -3,6 +3,7 @@ import { addDays, startOfWeekMonday, weekdayMon0 } from "./dates";
 import { isDayLogged, isGymDay } from "./stats";
 import type { DailyLog, Meal, Workout } from "./types";
 import { round1 } from "./utils";
+import { OWNER_GOALS, type Goals } from "./goals";
 import { kindLabel, routineDayFor, type Exercise, type Routine } from "./routine";
 
 export type HoyKind = "gym" | "walk" | "rest";
@@ -36,7 +37,7 @@ export type Badge = {
 };
 
 /** Today's training. Uses his saved weekly routine when he has one; otherwise the fixed Mon/Wed/Fri plan. */
-export function hoyToca(date: string, routine?: Routine | null): HoyToca {
+export function hoyToca(date: string, routine?: Routine | null, g: Goals = OWNER_GOALS): HoyToca {
   if (routine) {
     const day = routineDayFor(routine, date);
     const kind: HoyKind = day.kind === "fuerza" ? "gym" : day.kind === "descanso" ? "rest" : "walk";
@@ -49,12 +50,12 @@ export function hoyToca(date: string, routine?: Routine | null): HoyToca {
       fromRoutine: true,
     };
   }
-  if (isGymDay(date)) {
+  if (isGymDay(date, g.gymDays)) {
     return {
       kind: "gym",
       title: "Gimnasio",
-      hint: "Fuerza · Lun / Mié / Vie",
-      window: PLAN.gymWindow,
+      hint: "Día de fuerza",
+      window: g.gymWindow || undefined,
     };
   }
   const dow = weekdayMon0(date); // 0=Mon … 6=Sun
@@ -80,15 +81,15 @@ export function latestWeight(logs: DailyLog[]): { date: string; lb: number } | n
   return null;
 }
 
-export function weightProgress(logs: DailyLog[]): WeightProgress {
+export function weightProgress(logs: DailyLog[], g: Goals = OWNER_GOALS): WeightProgress {
   const current = latestWeight(logs)?.lb ?? null;
-  const lost = current == null ? 0 : round1(PLAN.startWeightLb - current);
-  const span = PLAN.startWeightLb - PLAN.goalWeightLb;
-  const remaining = current == null ? span : round1(Math.max(0, current - PLAN.goalWeightLb));
+  const lost = current == null ? 0 : round1(g.startWeightLb - current);
+  const span = Math.max(1, g.startWeightLb - g.goalWeightLb);
+  const remaining = current == null ? span : round1(Math.max(0, current - g.goalWeightLb));
   const pct = Math.max(0, Math.min(100, Math.round((lost / span) * 100)));
   return {
-    startLb: PLAN.startWeightLb,
-    goalLb: PLAN.goalWeightLb,
+    startLb: g.startWeightLb,
+    goalLb: g.goalWeightLb,
     currentLb: current,
     lostLb: lost,
     remainingLb: remaining,
@@ -101,9 +102,10 @@ export function isCompliantDay(
   log: DailyLog | undefined,
   mealCount: number,
   dayWorkouts: Workout[],
+  gymDays: readonly number[] = OWNER_GOALS.gymDays,
 ): boolean {
   if (!isDayLogged(log, mealCount, dayWorkouts.length)) return false;
-  if (!isGymDay(date)) return true;
+  if (!isGymDay(date, gymDays)) return true;
   return dayWorkouts.length > 0;
 }
 
@@ -112,21 +114,22 @@ export function complianceStreak(
   meals: Meal[],
   workouts: Workout[],
   today: string,
+  g: Goals = OWNER_GOALS,
 ): number {
   const logByDate = new Map(logs.map((l) => [l.date, l]));
   const mealsByDate = groupCount(meals);
   const workoutsByDate = groupWorkouts(workouts);
 
   const compliant = (date: string) =>
-    isCompliantDay(date, logByDate.get(date), mealsByDate.get(date) ?? 0, workoutsByDate.get(date) ?? []);
+    isCompliantDay(date, logByDate.get(date), mealsByDate.get(date) ?? 0, workoutsByDate.get(date) ?? [], g.gymDays);
 
   let cursor = today;
-  if (!compliant(today) && today >= PLAN.startDate) {
+  if (!compliant(today) && today >= g.startDate) {
     cursor = addDays(today, -1);
   }
 
   let streak = 0;
-  while (cursor >= PLAN.startDate) {
+  while (cursor >= g.startDate) {
     if (!compliant(cursor)) break;
     streak += 1;
     cursor = addDays(cursor, -1);
@@ -134,11 +137,11 @@ export function complianceStreak(
   return streak;
 }
 
-export function weekSessionCounts(workouts: Workout[], today: string, target: number) {
+export function weekSessionCounts(workouts: Workout[], today: string, target: number, g: Goals = OWNER_GOALS) {
   const weeks: { week: number; label: string; start: string; end: string; sessions: number; target: number; complete: boolean }[] =
     [];
-  const firstMonday = startOfWeekMonday(PLAN.startDate);
-  for (let i = 0; i < PLAN.weeks; i++) {
+  const firstMonday = startOfWeekMonday(g.startDate);
+  for (let i = 0; i < g.weeks; i++) {
     const start = addDays(firstMonday, i * 7);
     const end = addDays(start, 6);
     if (start > today) break;
@@ -164,15 +167,17 @@ export function computeBadges(opts: {
   loggingStreak: number;
   complianceStreak: number;
   weeklyTarget: number;
+  goals?: Goals;
 }): Badge[] {
   const { logs, meals, workouts, today, loggingStreak: logStreak, complianceStreak: comply, weeklyTarget } = opts;
-  const progress = weightProgress(logs);
-  const weeks = weekSessionCounts(workouts, today, weeklyTarget);
+  const g = opts.goals ?? OWNER_GOALS;
+  const progress = weightProgress(logs, g);
+  const weeks = weekSessionCounts(workouts, today, weeklyTarget, g);
   const completeWeeks = weeks.filter((w) => w.complete).length;
   const hasLog = logs.length + meals.length + workouts.length > 0;
-  const hasGym = workouts.some((w) => w.sport === "gym" || isGymDay(w.date));
+  const hasGym = workouts.some((w) => w.sport === "gym" || isGymDay(w.date, g.gymDays));
   const checkinDays = logs.filter((l) => l.mood != null && l.stress != null && l.hunger != null).length;
-  const sleep7 = consecutiveSleepTarget(logs, today, PLAN.sleepTargetHours);
+  const sleep7 = consecutiveSleepTarget(logs, today, PLAN.sleepTargetHours, g.startDate);
 
   const badges: Badge[] = [
     {
@@ -231,7 +236,7 @@ export function computeBadges(opts: {
       id: `menos_${lb}`,
       emoji: "⚖️",
       title: `−${lb} lb`,
-      hint: `${PLAN.startWeightLb} → ${PLAN.startWeightLb - lb} lb`,
+      hint: `${Math.round(g.startWeightLb)} → ${Math.round(g.startWeightLb) - lb} lb`,
       earned: progress.lostLb + 1e-9 >= lb,
     });
   }
@@ -259,12 +264,12 @@ export function computeBadges(opts: {
   return badges;
 }
 
-function consecutiveSleepTarget(logs: DailyLog[], today: string, hours: number): boolean {
+function consecutiveSleepTarget(logs: DailyLog[], today: string, hours: number, startDate: string): boolean {
   const byDate = new Map(logs.map((l) => [l.date, l.sleepHours]));
   let n = 0;
   for (let i = 0; i < 14; i++) {
     const date = addDays(today, -i);
-    if (date < PLAN.startDate) break;
+    if (date < startDate) break;
     const v = byDate.get(date);
     if (v != null && v >= hours) {
       n += 1;

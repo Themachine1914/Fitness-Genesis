@@ -3,28 +3,27 @@ import { DAY_MEAL_TYPES, isDayPlanStyle, isSplitScenario, scaleItem, scaledToPla
 import { dayPlanSnapshot } from "@/lib/day-plan-state";
 import { json, requireUser } from "@/lib/http";
 import { groupDef, menuItemById } from "@/lib/menu";
-import { getStore } from "@/lib/store";
 import type { PlannedMeal } from "@/lib/types";
 import { nid } from "@/lib/utils";
 
 export async function GET(req: Request) {
-  const denied = await requireUser();
-  if (denied) return denied;
+  const who = await requireUser();
+  if (who instanceof Response) return who;
   const date = new URL(req.url).searchParams.get("date") ?? todayDate();
   if (!isValidDate(date)) return json({ error: "Fecha inválida" }, 400);
-  return json(await dayPlanSnapshot(date));
+  return json(await dayPlanSnapshot(who.store, date));
 }
 
 export async function PUT(req: Request) {
-  const denied = await requireUser();
-  if (denied) return denied;
+  const who = await requireUser();
+  if (who instanceof Response) return who;
   const body = (await req.json().catch(() => null)) as {
     date?: string;
     calorieTarget?: number;
     splitScenario?: string;
   } | null;
   const date = isValidDate(body?.date) ? body!.date! : todayDate();
-  const store = getStore();
+  const store = who.store;
   const current = await store.getDayFood(date);
   const settings = await store.getSettings();
   const kcalRaw = body?.calorieTarget;
@@ -51,26 +50,26 @@ export async function PUT(req: Request) {
     splitScenario,
     updatedAt: new Date().toISOString(),
   });
-  return json(await dayPlanSnapshot(date));
+  return json(await dayPlanSnapshot(who.store, date));
 }
 
 export async function POST(req: Request) {
-  const denied = await requireUser();
-  if (denied) return denied;
+  const who = await requireUser();
+  if (who instanceof Response) return who;
   const body = (await req.json().catch(() => null)) as {
     date?: string;
     style?: string;
     swap?: { menuItemId?: string };
   } | null;
   const date = isValidDate(body?.date) ? body!.date! : todayDate();
-  const store = getStore();
+  const store = who.store;
 
   if (body?.swap?.menuItemId) {
     const item = menuItemById(body.swap.menuItemId);
     if (!item) return json({ error: "Opción no válida" }, 400);
     const mealType = groupDef(item.group).mealType;
     if (mealType === "otro") return json({ error: "Esa opción no es una comida del día" }, 400);
-    const snap = await dayPlanSnapshot(date);
+    const snap = await dayPlanSnapshot(who.store, date);
     const current = snap.planned.find((p) => p.mealType === mealType);
     const slot = item.group as keyof typeof snap.budgets;
     const budget = current?.calories ?? snap.budgets[slot] ?? item.calories;
@@ -93,11 +92,11 @@ export async function POST(req: Request) {
     if (current) await store.recordPref(current.menuItemId, "swapOut");
     await store.recordPref(item.id, "swapIn");
     await store.recordPref(item.id, "pick");
-    return json(await dayPlanSnapshot(date));
+    return json(await dayPlanSnapshot(who.store, date));
   }
 
   if (!isDayPlanStyle(body?.style)) return json({ error: "Plan no válido" }, 400);
-  const snap = await dayPlanSnapshot(date);
+  const snap = await dayPlanSnapshot(who.store, date);
   const generated = snap.generated.find((p) => p.id === body!.style);
   if (!generated) return json({ error: "Plan no válido" }, 400);
 
@@ -111,5 +110,5 @@ export async function POST(req: Request) {
     updatedAt: new Date().toISOString(),
   });
   await Promise.all(generated.meals.map((m) => store.recordPref(m.menuItemId, "pick")));
-  return json(await dayPlanSnapshot(date));
+  return json(await dayPlanSnapshot(who.store, date));
 }

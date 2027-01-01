@@ -1,5 +1,6 @@
 import { addDays } from "./dates";
 import { PLAN } from "./plan";
+import { OWNER_GOALS, type Goals } from "./goals";
 import type { DailyLog } from "./types";
 
 export type TargetSuggestion = {
@@ -32,9 +33,9 @@ const PROTEIN_PER_GOAL_LB = 0.75;
 
 const round = (n: number, step: number) => Math.round(n / step) * step;
 
-/** Mifflin-St Jeor for a man: resting burn per day. */
-export function restingKcal(weightLb: number, heightCm: number, age: number) {
-  return 10 * (weightLb / LB_PER_KG) + 6.25 * heightCm - 5 * age + 5;
+/** Mifflin-St Jeor: resting burn per day. */
+export function restingKcal(weightLb: number, heightCm: number, age: number, sex: "male" | "female" = "male") {
+  return 10 * (weightLb / LB_PER_KG) + 6.25 * heightCm - 5 * age + (sex === "female" ? -161 : 5);
 }
 
 function latestWeight(logs: DailyLog[]) {
@@ -70,9 +71,11 @@ export function suggestFoodTargets(opts: {
   today: string;
   logs: DailyLog[];
   heightCm: number | null;
+  goals?: Goals;
 }): TargetSuggestion {
-  const age = PLAN.age;
-  const weightLb = latestWeight(opts.logs) ?? PLAN.startWeightLb;
+  const g = opts.goals ?? OWNER_GOALS;
+  const age = g.age;
+  const weightLb = latestWeight(opts.logs) ?? g.startWeightLb;
   const recentFrom = addDays(opts.today, -13);
   const recent = opts.logs.filter((l) => l.date >= recentFrom && l.date <= opts.today);
   // Today is partial: leave it out of the average.
@@ -85,7 +88,7 @@ export function suggestFoodTargets(opts: {
 
   const mid = (PLAN.lossBandLbPerWeek[0] + PLAN.lossBandLbPerWeek[1]) / 2;
   const deficitKcal = Math.round((mid * KCAL_PER_LB) / 7);
-  const proteinTargetG = round(PLAN.goalWeightLb * PROTEIN_PER_GOAL_LB, 5);
+  const proteinTargetG = round(g.goalWeightLb * PROTEIN_PER_GOAL_LB, 5);
 
   const missing: string[] = [];
   if (!opts.heightCm) missing.push("tu estatura");
@@ -110,7 +113,7 @@ export function suggestFoodTargets(opts: {
   };
   if (!opts.heightCm) return base;
 
-  const restKcal = Math.round(restingKcal(weightLb, opts.heightCm, age));
+  const restKcal = Math.round(restingKcal(weightLb, opts.heightCm, age, g.sex));
   const dayKcal = Math.round((restKcal + (avgActiveKcal ?? 0)) * (1 + TEF));
   let calorieTarget = round(dayKcal - deficitKcal, 50);
   let flooredAtRest = false;

@@ -64,6 +64,15 @@ export type Profile = {
   foodsYes: string;
   foodsNo: string;
   budgetNotes: string;
+  /** Personal plan. Empty means "use what the app already had" (Genesis) or neutral defaults. */
+  displayName: string;
+  age: number | null;
+  sex: "male" | "female" | null;
+  startDate: string | null;
+  startWeightLb: number | null;
+  goalWeightLb: number | null;
+  weeks: number | null;
+  conditionsText: string;
   updatedAt: string | null;
 };
 
@@ -91,6 +100,14 @@ export const profileSchema = z.object({
   foodsYes: text(600),
   foodsNo: text(600),
   budgetNotes: text(300),
+  displayName: text(60),
+  age: z.number().int().min(14).max(100).nullable().catch(null),
+  sex: z.enum(["male", "female"]).nullable().catch(null),
+  startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().catch(null),
+  startWeightLb: z.number().min(60).max(700).nullable().catch(null),
+  goalWeightLb: z.number().min(60).max(700).nullable().catch(null),
+  weeks: z.number().int().min(2).max(104).nullable().catch(null),
+  conditionsText: text(300),
 });
 
 export function defaultProfile(): Profile {
@@ -107,6 +124,14 @@ export function defaultProfile(): Profile {
     foodsYes: "",
     foodsNo: "",
     budgetNotes: "",
+    displayName: "",
+    age: null,
+    sex: null,
+    startDate: null,
+    startWeightLb: null,
+    goalWeightLb: null,
+    weeks: null,
+    conditionsText: "",
     updatedAt: null,
   };
 }

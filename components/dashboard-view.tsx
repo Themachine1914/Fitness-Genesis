@@ -9,6 +9,7 @@ import { PLAN } from "@/lib/plan";
 import { formatWorkoutLine, SPORTS, type SportId } from "@/lib/sports";
 import type { Workout } from "@/lib/types";
 import type { Badge, HoyToca, WeightProgress } from "@/lib/gamification";
+import type { Goals } from "@/lib/goals";
 import type { GeneratedDayPlan } from "@/lib/day-plans";
 import type { MenuSuggestion } from "@/lib/menu";
 import type { MealSplitPct } from "@/lib/plan";
@@ -76,6 +77,7 @@ type Dashboard = {
   heartSeries: { date: string; restingHr: number | null; hrvMs: number | null }[];
   weeklySessions: { label: string; sessions: number; target: number }[];
   progress: WeightProgress;
+  goals: Goals;
   hoyToca: HoyToca;
   kcalRemaining: number;
   proteinRemaining: number;
@@ -150,7 +152,8 @@ export function DashboardView({ mode = "hoy" }: { mode?: "hoy" | "progreso" }) {
       <header>
         <h1 className="font-serif text-[2rem] leading-tight">Progreso</h1>
         <p className="mt-1 text-sm text-stone-500">
-          {PLAN.startWeightLb} a {PLAN.goalWeightLb} lb en {PLAN.weeks} semanas, del 30 nov al 21 feb.
+          {Math.round(data.goals.startWeightLb)} a {Math.round(data.goals.goalWeightLb)} lb en {data.goals.weeks} semanas, del{" "}
+          {shortDate(data.goals.startDate)} al {shortDate(data.goals.endDate)}.
         </p>
       </header>
       <ProgressCard progress={data.progress} />
@@ -330,7 +333,9 @@ export function DashboardView({ mode = "hoy" }: { mode?: "hoy" | "progreso" }) {
   return (
     <div className="space-y-6">
       <p className="text-sm text-stone-500">
-        Día {data.dayNumber} de {PLAN.weeks * 7}, semana {Math.min(12, Math.ceil(data.dayNumber / 7))}
+        {data.dayNumber >= 1
+          ? `Día ${data.dayNumber} de ${data.goals.weeks * 7}, semana ${Math.min(data.goals.weeks, Math.ceil(data.dayNumber / 7))}`
+          : `Tu plan empieza el ${shortDate(data.goals.startDate)}`}
       </p>
 
       <WeightHero
@@ -825,4 +830,9 @@ function Meter({
       </div>
     </div>
   );
+}
+
+const MONTHS = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+function shortDate(iso: string) {
+  return `${Number(iso.slice(8, 10))} ${MONTHS[Number(iso.slice(5, 7)) - 1]}`;
 }

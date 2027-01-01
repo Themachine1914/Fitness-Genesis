@@ -1,28 +1,28 @@
+import type { HealthStore } from "@/lib/types";
 import { avoidWords, sanitizeProfile } from "@/lib/profile";
 import { eachDate, isValidDate, todayDate } from "@/lib/dates";
 import { isDayPlanStyle, isSplitScenario, splitForScenario } from "@/lib/day-plans";
 import { json, requireUser } from "@/lib/http";
 import { alcoholProducts, sanitizeAlcoholShopping, sanitizeBudgetRd } from "@/lib/products";
 import { aggregateShopping, budgetStatus, shoppingRange } from "@/lib/shopping";
-import { getStore } from "@/lib/store";
 
 function parseWeeks(value: string | null | undefined): 1 | 2 {
   return Number(value) === 2 ? 2 : 1;
 }
 
 export async function GET(req: Request) {
-  const denied = await requireUser();
-  if (denied) return denied;
+  const who = await requireUser();
+  if (who instanceof Response) return who;
   const url = new URL(req.url);
   const weeks = parseWeeks(url.searchParams.get("weeks"));
   const rawFrom = url.searchParams.get("from") ?? todayDate();
   const from = isValidDate(rawFrom) ? rawFrom : todayDate();
-  return json(await comprasSnapshot(from, weeks));
+  return json(await comprasSnapshot(who.store, from, weeks));
 }
 
 export async function PUT(req: Request) {
-  const denied = await requireUser();
-  if (denied) return denied;
+  const who = await requireUser();
+  if (who instanceof Response) return who;
   const body = (await req.json().catch(() => null)) as {
     from?: string;
     weeks?: number | string;
@@ -36,7 +36,7 @@ export async function PUT(req: Request) {
   if (!body) return json({ error: "JSON inválido" }, 400);
   const weeks = parseWeeks(String(body.weeks ?? 1));
   const from = isValidDate(body.from) ? body.from : todayDate();
-  const store = getStore();
+  const store = who.store;
   const { from: rangeStart } = shoppingRange(from, weeks);
 
   if (body.weeklyBudgetRd !== undefined || body.alcoholShopping !== undefined || body.alcoholProductId) {
@@ -67,11 +67,10 @@ export async function PUT(req: Request) {
     });
   }
 
-  return json(await comprasSnapshot(from, weeks));
+  return json(await comprasSnapshot(who.store, from, weeks));
 }
 
-async function comprasSnapshot(from: string, weeks: 1 | 2) {
-  const store = getStore();
+async function comprasSnapshot(store: HealthStore, from: string, weeks: 1 | 2) {
   const { from: rangeStart, to } = shoppingRange(from, weeks);
   const dates = eachDate(rangeStart, to);
   const [settings, planned, checks, dayFoods] = await Promise.all([

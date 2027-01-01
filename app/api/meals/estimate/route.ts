@@ -1,14 +1,16 @@
 import { json, requireUser } from "@/lib/http";
 import type { MealType } from "@/lib/plan";
 import { estimateFromPhoto, VisionGatewayError } from "@/lib/vision";
+import { personLine } from "@/lib/goals";
+import { loadGoals } from "@/lib/plan-docs";
 
 export const maxDuration = 60;
 
 const TYPES = new Set(["desayuno", "almuerzo", "merienda", "cena", "otro"]);
 
 export async function POST(req: Request) {
-  const denied = await requireUser();
-  if (denied) return denied;
+  const who = await requireUser();
+  if (who instanceof Response) return who;
   const body = (await req.json().catch(() => null)) as {
     image?: string;
     mealType?: string;
@@ -26,6 +28,7 @@ export async function POST(req: Request) {
       imageDataUrl: body.image,
       mealType,
       hint: body.hint,
+      person: personLine(await loadGoals(who.store, who.userId)),
     });
     return json({ estimate });
   } catch (err) {

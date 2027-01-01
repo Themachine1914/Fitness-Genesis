@@ -55,13 +55,13 @@ export function formatEs(isoDate: string): string {
   });
 }
 
-export function planDayNumber(isoDate: string): number {
-  return daysBetween(PLAN.startDate, isoDate) + 1;
+export function planDayNumber(isoDate: string, startDate: string = PLAN.startDate): number {
+  return daysBetween(startDate, isoDate) + 1;
 }
 
-export function clampDateToPlan(isoDate: string): string {
-  if (isoDate < PLAN.startDate) return PLAN.startDate;
-  if (isoDate > PLAN.endDate) return PLAN.endDate;
+export function clampDateToPlan(isoDate: string, startDate: string = PLAN.startDate, endDate: string = PLAN.endDate): string {
+  if (isoDate < startDate) return startDate;
+  if (isoDate > endDate) return endDate;
   return isoDate;
 }
 

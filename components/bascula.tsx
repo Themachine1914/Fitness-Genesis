@@ -7,11 +7,18 @@ const DIAL = "#FBFCF9";
 const NEEDLE = "#C8281E";
 const BRASS = "#B08A3E";
 
-const SCALE_MAX = 300;
-const SCALE_MIN = 240;
+/** The dial runs from a round number above the start weight to one below the goal. */
+function scaleFor(start: number, goal: number) {
+  const hi = Math.max(start, goal);
+  const lo = Math.min(start, goal);
+  const max = Math.ceil((hi + 10) / 10) * 10;
+  const min = Math.max(0, Math.floor((lo - 10) / 10) * 10);
+  const span = max - min;
+  return { max, min, step: span > 80 ? 5 : 2, label: span > 80 ? 20 : 10 };
+}
 
-function angleFor(lb: number) {
-  const t = Math.min(1, Math.max(0, (SCALE_MAX - lb) / (SCALE_MAX - SCALE_MIN)));
+function angleFor(lb: number, min: number, max: number) {
+  const t = Math.min(1, Math.max(0, (max - lb) / (max - min)));
   return Math.PI * (1 - t);
 }
 
@@ -21,9 +28,11 @@ function point(angle: number, r: number, cx = 160, cy = 160) {
 
 export function Dial({ current, start, goal }: { current: number | null; start: number; goal: number }) {
   const ticks = [];
-  for (let lb = SCALE_MIN; lb <= SCALE_MAX; lb += 2) {
-    const a = angleFor(lb);
-    const major = lb % 10 === 0;
+  const scale = scaleFor(start, goal);
+  const angleOf = (lb: number) => angleFor(lb, scale.min, scale.max);
+  for (let lb = scale.min; lb <= scale.max; lb += scale.step) {
+    const a = angleOf(lb);
+    const major = lb % scale.label === 0;
     const [x1, y1] = point(a, major ? 118 : 126);
     const [x2, y2] = point(a, 136);
     ticks.push(<line key={lb} x1={x1} y1={y1} x2={x2} y2={y2} stroke={INK} strokeWidth={major ? 2.2 : 1} strokeLinecap="round" />);
@@ -36,11 +45,11 @@ export function Dial({ current, start, goal }: { current: number | null; start: 
       );
     }
   }
-  const [gx1, gy1] = point(angleFor(goal), 138);
-  const [gx2, gy2] = point(angleFor(goal), 150);
-  const [sx1, sy1] = point(angleFor(start), 138);
-  const [sx2, sy2] = point(angleFor(start), 150);
-  const needleAngle = angleFor(current ?? start);
+  const [gx1, gy1] = point(angleOf(goal), 138);
+  const [gx2, gy2] = point(angleOf(goal), 150);
+  const [sx1, sy1] = point(angleOf(start), 138);
+  const [sx2, sy2] = point(angleOf(start), 150);
+  const needleAngle = angleOf(current ?? start);
   const [nx, ny] = point(needleAngle, 128);
   const [bx1, by1] = point(needleAngle + Math.PI / 2, 5);
   const [bx2, by2] = point(needleAngle - Math.PI / 2, 5);
@@ -50,7 +59,7 @@ export function Dial({ current, start, goal }: { current: number | null; start: 
       <path d="M 14 160 A 146 146 0 0 1 306 160" fill={DIAL} stroke={INK} strokeWidth="2" />
       {current != null && current > goal ? (
         <path
-          d={`M ${point(angleFor(current), 142).join(" ")} A 142 142 0 0 1 ${point(angleFor(goal), 142).join(" ")}`}
+          d={`M ${point(angleOf(current), 142).join(" ")} A 142 142 0 0 1 ${point(angleOf(goal), 142).join(" ")}`}
           fill="none"
           stroke={BRASS}
           strokeWidth="6"

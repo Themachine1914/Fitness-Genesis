@@ -1,11 +1,9 @@
 import { isHomeCookDay } from "./menu";
 import { generateDayPlans, splitForScenario, slotBudgets } from "./day-plans";
-import { getStore } from "./store";
 import { avoidWords, sanitizeProfile } from "./profile";
-import type { DayFood, Meal, PlannedMeal } from "./types";
+import type { DayFood, HealthStore, Meal, PlannedMeal } from "./types";
 
-export async function dayPlanSnapshot(date: string) {
-  const store = getStore();
+export async function dayPlanSnapshot(store: HealthStore, date: string) {
   const [settings, stored, planned, meals, prefs] = await Promise.all([
     store.getSettings(),
     store.getDayFood(date),

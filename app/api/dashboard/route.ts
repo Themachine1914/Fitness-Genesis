@@ -12,7 +12,8 @@ import { dayPlanSnapshot } from "@/lib/day-plan-state";
 import { committedNutrition, suggestForDay } from "@/lib/menu";
 import { sportDef } from "@/lib/sports";
 import { sanitizeRoutine } from "@/lib/routine";
-import { getStore, storageMode } from "@/lib/store";
+import { loadGoals } from "@/lib/plan-docs";
+import { storageMode } from "@/lib/store";
 import {
   bpFlag,
   chartDates,
@@ -27,21 +28,23 @@ import {
 } from "@/lib/stats";
 
 export async function GET() {
-  const denied = await requireUser();
-  if (denied) return denied;
+  const who = await requireUser();
+  if (who instanceof Response) return who;
   const today = todayDate();
-  const store = getStore();
+  const store = who.store;
   const savedRoutineDoc = await store.getDoc("routine").catch(() => undefined);
   const savedRoutine = savedRoutineDoc ? sanitizeRoutine(savedRoutineDoc) : null;
-  const from = PLAN.startDate;
-  const to = today > PLAN.endDate ? PLAN.endDate : today;
+  const goals = await loadGoals(store, who.userId);
+  // Look back far enough for streaks and charts even before the plan's start date.
+  const from = goals.startDate < today ? goals.startDate : today;
+  const to = today > goals.endDate ? goals.endDate : today;
   const [logs, workouts, meals, settings, planned, food] = await Promise.all([
     store.listLogs(from, to),
     store.listWorkouts(from, to),
     store.listMeals(from, to),
     store.getSettings(),
     store.listPlanned(today, today),
-    dayPlanSnapshot(today),
+    dayPlanSnapshot(who.store, today),
   ]);
 
   const logged = loggedDateSet(logs, meals, workouts);
@@ -54,21 +57,21 @@ export async function GET() {
   const alcohol = weekAlcohol(logs, today);
   const latestBp = [...logs].reverse().find((l) => l.bpSystolic != null && l.bpDiastolic != null);
   const flag = bpFlag(latestBp?.bpSystolic, latestBp?.bpDiastolic);
-  const logStreak = loggingStreak(logged, today);
-  const comply = complianceStreak(logs, meals, workouts, today);
-  const progress = weightProgress(logs);
-  const weeks = weekSessionCounts(workouts, today, settings.weeklySessionTarget);
+  const logStreak = loggingStreak(logged, today, goals.startDate);
+  const comply = complianceStreak(logs, meals, workouts, today, goals);
+  const progress = weightProgress(logs, goals);
+  const weeks = weekSessionCounts(workouts, today, settings.weeklySessionTarget, goals);
   const weekStart = startOfWeekMonday(today);
   const weekHasWaist = logs.some((l) => l.date >= weekStart && l.date <= today && l.waistIn != null);
 
-  const dates = chartDates(today);
+  const dates = chartDates(today, goals);
   const logByDate = new Map(logs.map((l) => [l.date, l]));
   const weightSeries = dates.map((date) => ({
     date,
     weight: logByDate.get(date)?.weightLb ?? null,
-    goal: PLAN.goalWeightLb,
-    pace1: Math.round(weightProjection(date, 1) * 10) / 10,
-    pace15: Math.round(weightProjection(date, 1.5) * 10) / 10,
+    goal: goals.goalWeightLb,
+    pace1: Math.round(weightProjection(date, 1, goals) * 10) / 10,
+    pace15: Math.round(weightProjection(date, 1.5, goals) * 10) / 10,
   }));
   const bpSeries = logs
     .filter((l) => l.bpSystolic != null && l.bpDiastolic != null)
@@ -109,14 +112,15 @@ export async function GET() {
 
   return json({
     today,
-    dayNumber: planDayNumber(today),
+    dayNumber: planDayNumber(today, goals.startDate),
+    goals,
     storage: storageMode(),
     todayLog: todayLog ?? null,
     nutrition,
     meals: todayMeals,
     streak: logStreak,
     complianceStreak: comply,
-    neverFail: neverFailTwice(logged, today),
+    neverFail: neverFailTwice(logged, today, goals.startDate),
     sportFocus: {
       sport: settings.sportFocus,
       label: sportDef(settings.sportFocus).label,
@@ -155,7 +159,7 @@ export async function GET() {
     heartSeries,
     weeklySessions: weeks,
     progress,
-    hoyToca: hoyToca(today, savedRoutine),
+    hoyToca: hoyToca(today, savedRoutine, goals),
     kcalRemaining,
     proteinRemaining,
     weekHasWaist,
@@ -173,6 +177,7 @@ export async function GET() {
       loggingStreak: logStreak,
       complianceStreak: comply,
       weeklyTarget: settings.weeklySessionTarget,
+      goals,
     }),
   });
 }

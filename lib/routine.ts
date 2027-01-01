@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { weekdayMon0 } from "./dates";
 import { PLAN } from "./plan";
+import { OWNER_GOALS, personLine, type Goals } from "./goals";
 import { EQUIPMENT, labelsFor, ACTIVITIES, PLACES, WEEKDAYS, type Profile } from "./profile";
 
 export const DAY_KINDS = [
@@ -217,13 +218,13 @@ function fmt(n: number | null, unit = "") {
   return n == null ? "sin dato" : `${Math.round(n)}${unit}`;
 }
 
-export function routinePrompt(profile: Profile, metrics: MetricsForRoutine, coachText?: string) {
+export function routinePrompt(profile: Profile, metrics: MetricsForRoutine, coachText?: string, g: Goals = OWNER_GOALS) {
   const days = labelsFor(WEEKDAYS, profile.days).join(", ") || "sin definir";
   const place = labelsFor(PLACES, [profile.place])[0] ?? profile.place;
   const equipment = labelsFor(EQUIPMENT, profile.equipment).join(", ") || "nada en particular";
   const likes = labelsFor(ACTIVITIES, profile.likes).join(", ") || "sin preferencia";
   const lines = [
-    `Persona: hombre de ${PLAN.age} años, ${fmt(metrics.weightLb, " lb")}, meta ${PLAN.goalWeightLb} lb. ${PLAN.conditions.join(", ")}.`,
+    `Persona: ${personLine(g)}. Peso de ahora: ${fmt(metrics.weightLb, " lb")}.`,
     `Entrena en: ${place}. Equipo: ${equipment}.${profile.equipmentNotes ? ` Además: ${profile.equipmentNotes}.` : ""}`,
     `Días disponibles: ${days}. ${profile.minutesPerSession} min por sesión${profile.timeOfDay ? `, ${profile.timeOfDay}` : ""}.`,
     `Le gusta: ${likes}.`,

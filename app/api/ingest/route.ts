@@ -1,11 +1,10 @@
 import { todayDate } from "@/lib/dates";
 import { logHasValues, mergeLogFields, parseIngest } from "@/lib/merge";
 import { json, requireIngest } from "@/lib/http";
-import { getStore } from "@/lib/store";
 
 export async function POST(req: Request) {
-  const denied = requireIngest(req);
-  if (denied) return denied;
+  const who = await requireIngest(req);
+  if (who instanceof Response) return who;
 
   const raw = await req.json().catch(() => null);
   if (raw == null) return json({ error: "JSON inválido" }, 400);
@@ -27,7 +26,7 @@ export async function POST(req: Request) {
 
   const { date, log, workouts } = parsed;
   const warnings = [...parsed.warnings];
-  const store = getStore();
+  const store = who.store;
   let saved = null;
   try {
     if (logHasValues(log)) {
@@ -59,10 +58,10 @@ export async function POST(req: Request) {
 }
 
 export async function DELETE(req: Request) {
-  const denied = requireIngest(req);
-  if (denied) return denied;
+  const who = await requireIngest(req);
+  if (who instanceof Response) return who;
   const id = new URL(req.url).searchParams.get("id") ?? new URL(req.url).searchParams.get("workout_id");
   if (!id) return json({ error: "Falta id" }, 400);
-  await getStore().deleteWorkout(id);
+  await who.store.deleteWorkout(id);
   return json({ ok: true, deleted: id });
 }

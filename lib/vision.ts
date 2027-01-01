@@ -81,13 +81,13 @@ export function visionModel(): string {
 
 const FALLBACK_MODELS = ["google/gemini-3.5-flash", "anthropic/claude-sonnet-4.6"] as const;
 
-const INSTRUCTIONS = `Eres un nutricionista práctico para Genesis, un hombre de 40 años en República Dominicana (hipertenso, ~290 lb, meta 250 lb).
+const INSTRUCTIONS = `Eres un nutricionista práctico en República Dominicana. La persona se describe en el mensaje.
 Estimas comidas a partir de una foto. Platos dominicanos son comunes: arroz, habichuelas, plátano (verde o maduro), guineo verde, pollo guisado, res guisada, pescado frito, mangú, los tres golpes, sancocho, locrio, moro, tostones, yuca, ensalada de aguacate, queso frito, salami, huevos, jugo de naranja, jugo de chinola, café.
 
 Reglas:
 - Identifica lo que se VE. No inventes un plato típico si la foto muestra otra cosa.
 - Distingue guineo verde (hervido / mangú, almidón, poco dulce) de plátano maduro (amarillo, frito, más azúcar) y de plátano verde frito (tostones).
-- Porciones realistas de casa/comedor dominicano, no de menú de dieta hospitalaria. Un hombre de ~290 lb suele servirse platos grandes.
+- Porciones realistas de casa/comedor dominicano, no de menú de dieta hospitalaria. Alguien que está bajando de peso desde un peso alto suele servirse platos grandes.
 - Incluye sodio (mg). Sofrito, cubitos, salsas, queso frito, salami y habichuelas guisadas suben sodio. Si el total supera ~${PLAN.sodiumTargetMg} mg, dilo en notes (hipertensión).
 - Si el usuario manda una pista o corrección (p. ej. "son 2 guineos verdes"), PRIORÍZALA sobre lo que parece la foto.
 - Para cada alimento di en qué medida casera se sirve y cuántas ves: arroz, habichuelas, moro, guisos y víveres en cucharones (1 cucharón = ¾ taza, el de servir arroz); carnes en piezas; tostones, huevos, guineos y frutas en unidades; pan y queso en rebanadas; aceite y salsas en cucharas; jugos y bebidas en vasos. kcal y macros son para la cantidad que ves.
@@ -196,6 +196,8 @@ export async function estimateFromPhoto(input: {
   imageDataUrl: string;
   mealType: MealType;
   hint?: string;
+  /** One line about who is eating (from their goals). */
+  person?: string;
 }): Promise<MealEstimate> {
   if (!hasGatewayAuth()) {
     throw new VisionGatewayError(
@@ -223,7 +225,7 @@ export async function estimateFromPhoto(input: {
           content: [
             {
               type: "text",
-              text: `Tipo de comida declarado: ${input.mealType}.
+              text: `${input.person ? `Persona: ${input.person}.\n` : ""}Tipo de comida declarado: ${input.mealType}.
 ${hint ? `Pista/corrección del usuario (prioridad): ${hint}` : "Sin pista extra."}
 Identifica el plato, lista ítems con porción, medida casera y cuántas ves, kcal, proteína g, carbos g, grasa g y sodio mg. Incluye confidence 0–1 y notes. Propón 1–3 preguntas de aclaración que no sean de porción.`,
             },

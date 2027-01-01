@@ -13,7 +13,7 @@ import { dayPlanSnapshot } from "@/lib/day-plan-state";
 import { committedNutrition, suggestForDay } from "@/lib/menu";
 import { sportDef } from "@/lib/sports";
 import { sanitizeRoutine } from "@/lib/routine";
-import { getStore } from "@/lib/store";
+import { loadGoals } from "@/lib/plan-docs";
 import {
   bpFlag,
   dayNutrition,
@@ -73,8 +73,8 @@ function dayPayload(date: string, log: DailyLog | undefined, dayMeals: Meal[]) {
 }
 
 export async function GET(req: Request) {
-  const denied = requireIngest(req);
-  if (denied) return denied;
+  const who = await requireIngest(req);
+  if (who instanceof Response) return who;
 
   const url = new URL(req.url);
   const days = Math.min(90, Math.max(1, Number(url.searchParams.get("days") || 7)));
@@ -82,7 +82,8 @@ export async function GET(req: Request) {
   const to = isValidDate(toParam ?? undefined) ? toParam! : todayDate();
   const from = addDays(to, -(days - 1));
 
-  const store = getStore();
+  const store = who.store;
+  const goals = await loadGoals(store, who.userId);
   const savedRoutineDoc = await store.getDoc("routine").catch(() => undefined);
   const savedRoutine = savedRoutineDoc ? sanitizeRoutine(savedRoutineDoc) : null;
   const [logs, workouts, meals, settings, planned, todaySnap] = await Promise.all([
@@ -91,7 +92,7 @@ export async function GET(req: Request) {
     store.listMeals(from, to),
     store.getSettings(),
     store.listPlanned(from, to),
-    dayPlanSnapshot(to),
+    dayPlanSnapshot(who.store, to),
   ]);
 
   const mealsByDate = new Map<string, Meal[]>();
@@ -120,8 +121,8 @@ export async function GET(req: Request) {
   }
 
   const logged = loggedDateSet(logs, meals, workouts);
-  const logStreak = loggingStreak(logged, to);
-  const comply = complianceStreak(logs, meals, workouts, to);
+  const logStreak = loggingStreak(logged, to, goals.startDate);
+  const comply = complianceStreak(logs, meals, workouts, to, goals);
   const todayMeals = mealsByDate.get(to) ?? [];
   const todayLog = logs.find((l) => l.date === to);
   const todayNutrition = dayNutrition(todayLog, todayMeals);
@@ -134,21 +135,21 @@ export async function GET(req: Request) {
   return json({
     generatedAt: new Date().toISOString(),
     person: {
-      name: PLAN.name,
-      age: PLAN.age,
-      conditions: PLAN.conditions,
+      name: goals.name,
+      age: goals.age,
+      conditions: goals.conditions,
     },
     plan: {
-      startDate: PLAN.startDate,
-      endDate: PLAN.endDate,
-      startWeightLb: PLAN.startWeightLb,
-      goalWeightLb: PLAN.goalWeightLb,
+      startDate: goals.startDate,
+      endDate: goals.endDate,
+      startWeightLb: goals.startWeightLb,
+      goalWeightLb: goals.goalWeightLb,
       // One target only: the one set in the app (settings / today's plan), same as the dashboard.
       calorieTarget,
       proteinTargetG,
       sodiumTargetMg: PLAN.sodiumTargetMg,
       sleepTargetHours: PLAN.sleepTargetHours,
-      gymDays: PLAN.gymDays,
+      gymDays: goals.gymDays,
     },
     sportFocus: {
       sport: settings.sportFocus,
@@ -179,8 +180,8 @@ export async function GET(req: Request) {
       source: w.source,
     })),
     mealTotals: mealTotals(meals),
-    progress: weightProgress(logs),
-    hoyToca: hoyToca(to, savedRoutine),
+    progress: weightProgress(logs, goals),
+    hoyToca: hoyToca(to, savedRoutine, goals),
     streaks: {
       logging: logStreak,
       compliance: comply,
@@ -218,7 +219,7 @@ export async function GET(req: Request) {
       calorieTarget,
       proteinTarget: proteinTargetG,
     }),
-    weeklySessions: weekSessionCounts(workouts, to, settings.weeklySessionTarget),
+    weeklySessions: weekSessionCounts(workouts, to, settings.weeklySessionTarget, goals),
     badges: computeBadges({
       logs,
       meals,
@@ -227,6 +228,7 @@ export async function GET(req: Request) {
       loggingStreak: logStreak,
       complianceStreak: comply,
       weeklyTarget: settings.weeklySessionTarget,
+      goals,
     }),
     alerts,
     disclaimer:

@@ -29,3 +29,11 @@
 - Paneles blancos (`.panel`) sobre el esmalte, huecos claros (`.well`) adentro, opciones como `.chip` con `aria-pressed`. globals.css además convierte las clases viejas (`bg-white/4`, `bg-black/25`, botones `bg-amber-400`) a este mismo estilo.
 - Sin etiquetas encima de los títulos, sin "·" para separar datos (usa comas), sin emojis en tarjetas.
 - Nada de etiquetas en mayúsculas ni letras de 10–11 px.
+
+## Cuentas (fase 1, rama `cuentas`)
+
+- Cada persona tiene su cuenta (`app_users`). Genesis es el dueño: id `genesis`, entra con `APP_PASSWORD` dejando el usuario vacío, y su teléfono usa `INGEST_TOKEN`. Los demás tienen contraseña (scrypt) y un token propio (solo se guarda su sha256, se muestra una vez).
+- Toda ruta de datos usa `requireUser()` / `requireIngest()` de `lib/http.ts`, que devuelven `{ userId, store }`. Nunca uses un store global: `getStore(userId)` filtra cada consulta por `user_id`. `scanned_foods` (catálogo de códigos de barras) es compartido a propósito.
+- Las metas personales (nombre, edad, sexo, fechas, peso inicial y meta, condiciones) salen de `loadGoals(store, userId)` en `lib/plan-docs.ts`. `PLAN` en `lib/plan.ts` son solo los valores de Genesis; no lo uses directo para algo que dependa de la persona, pasa `goals`.
+- Migraciones en dos pasos porque las vistas previas usan la misma base que producción: `011` es compatible con el código viejo; `012` solo después de publicar el código con cuentas. La app no deja crear otra cuenta hasta que corre la 012.
+- RLS no protege nada aquí (conexión directa); la separación la hacen el código y `lib/accounts.test.ts`.

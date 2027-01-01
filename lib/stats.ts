@@ -38,7 +38,7 @@ export function dayNutrition(log: DailyLog | undefined, meals: Meal[]) {
   };
 }
 
-export function loggingStreak(datesLogged: Set<string>, today: string): number {
+export function loggingStreak(datesLogged: Set<string>, today: string, startDate: string = PLAN.startDate): number {
   let streak = 0;
   let cursor = today;
   let missed = 0;
@@ -51,24 +51,28 @@ export function loggingStreak(datesLogged: Set<string>, today: string): number {
       if (missed >= 2) break;
     }
     cursor = addDays(cursor, -1);
-    if (cursor < PLAN.startDate) break;
+    if (cursor < startDate) break;
   }
   return streak;
 }
 
-export function neverFailTwice(datesLogged: Set<string>, today: string): {
+export function neverFailTwice(datesLogged: Set<string>, today: string, startDate: string = PLAN.startDate): {
   ok: boolean;
   missedYesterday: boolean;
 } {
   const yesterday = addDays(today, -1);
   const missedToday = !datesLogged.has(today);
-  const missedYesterday = yesterday >= PLAN.startDate && !datesLogged.has(yesterday);
+  const missedYesterday = yesterday >= startDate && !datesLogged.has(yesterday);
   return { ok: !(missedToday && missedYesterday), missedYesterday };
 }
 
-export function weightProjection(date: string, lbPerWeek: number): number {
-  const weeks = daysBetween(PLAN.startDate, date) / 7;
-  return PLAN.startWeightLb - lbPerWeek * weeks;
+export function weightProjection(
+  date: string,
+  lbPerWeek: number,
+  g: { startDate: string; startWeightLb: number } = PLAN,
+): number {
+  const weeks = daysBetween(g.startDate, date) / 7;
+  return g.startWeightLb - lbPerWeek * weeks;
 }
 
 export function weekWorkouts(workouts: Workout[], today: string, target = 3) {
@@ -96,9 +100,9 @@ export function sleepAverage(logs: DailyLog[], days: number, today: string) {
   return { avg: vals.reduce((a, b) => a + b, 0) / vals.length, n: vals.length };
 }
 
-export function isGymDay(date: string): boolean {
+export function isGymDay(date: string, gymDays: readonly number[] = PLAN.gymDays): boolean {
   const dow = weekdayMon0(date) + 1; // 1=Mon
-  return (PLAN.gymDays as readonly number[]).includes(dow);
+  return gymDays.includes(dow);
 }
 
 export function isDayLogged(log?: DailyLog, mealCount = 0, workoutCount = 0): boolean {
@@ -142,6 +146,6 @@ function countByDate(rows: { date: string }[]): Map<string, number> {
   return map;
 }
 
-export function chartDates(today: string) {
-  return eachDate(PLAN.startDate, today < PLAN.endDate ? today : PLAN.endDate);
+export function chartDates(today: string, g: { startDate: string; endDate: string } = PLAN) {
+  return eachDate(g.startDate, today < g.endDate ? today : g.endDate);
 }

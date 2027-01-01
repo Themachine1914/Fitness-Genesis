@@ -1,8 +1,7 @@
 import { json, requireUser } from "@/lib/http";
-import { getStore } from "@/lib/store";
 
 export async function GET() {
-  const denied = await requireUser();
-  if (denied) return denied;
-  return json({ foods: await getStore().listScannedFoods(12) });
+  const who = await requireUser();
+  if (who instanceof Response) return who;
+  return json({ foods: await who.store.listScannedFoods(12) });
 }

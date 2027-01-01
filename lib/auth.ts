@@ -51,25 +51,31 @@ function b64urlToStr(value: string): string {
   return decodeURIComponent(escape(atob(b64)));
 }
 
-export async function signSession(): Promise<string> {
+export async function signSession(userId = "genesis"): Promise<string> {
   const exp = Date.now() + 1000 * 60 * 60 * 24 * 40;
-  const payload = strToB64url(JSON.stringify({ sub: "genesis", exp }));
+  const payload = strToB64url(JSON.stringify({ sub: userId, exp }));
   const sig = await hmac(payload);
   return `${payload}.${sig}`;
 }
 
-export async function verifySession(token: string | undefined | null): Promise<boolean> {
-  if (!token || !token.includes(".")) return false;
+/** The user id inside a valid, unexpired session cookie, or null. */
+export async function sessionUserId(token: string | undefined | null): Promise<string | null> {
+  if (!token || !token.includes(".")) return null;
   const [payload, sig] = token.split(".");
-  if (!payload || !sig) return false;
+  if (!payload || !sig) return null;
   const expected = await hmac(payload);
-  if (!timingSafeEqual(sig, expected)) return false;
+  if (!timingSafeEqual(sig, expected)) return null;
   try {
     const data = JSON.parse(b64urlToStr(payload)) as { sub?: string; exp?: number };
-    return data.sub === "genesis" && typeof data.exp === "number" && data.exp > Date.now();
+    const ok = typeof data.sub === "string" && /^[a-z0-9-]{2,30}$/.test(data.sub) && typeof data.exp === "number" && data.exp > Date.now();
+    return ok ? data.sub! : null;
   } catch {
-    return false;
+    return null;
   }
+}
+
+export async function verifySession(token: string | undefined | null): Promise<boolean> {
+  return (await sessionUserId(token)) != null;
 }
 
 export function passwordOk(input: string): boolean {
@@ -78,9 +84,14 @@ export function passwordOk(input: string): boolean {
   return timingSafeEqual(input, expected);
 }
 
+export function bearerValue(header: string | null): string {
+  return header?.startsWith("Bearer ") ? header.slice(7).trim() : "";
+}
+
+/** True when the header carries Genesis's INGEST_TOKEN. */
 export function bearerOk(header: string | null): boolean {
   const token = ingestToken();
   if (!token) return false;
-  const value = header?.startsWith("Bearer ") ? header.slice(7).trim() : "";
+  const value = bearerValue(header);
   return Boolean(value) && timingSafeEqual(value, token);
 }

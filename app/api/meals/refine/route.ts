@@ -6,8 +6,8 @@ import { refineWithModel, VisionGatewayError } from "@/lib/vision";
 export const maxDuration = 60;
 
 export async function POST(req: Request) {
-  const denied = await requireUser();
-  if (denied) return denied;
+  const who = await requireUser();
+  if (who instanceof Response) return who;
   const body = (await req.json().catch(() => null)) as {
     estimate?: MealEstimate;
     answers?: Record<string, string>;

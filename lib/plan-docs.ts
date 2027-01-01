@@ -1,12 +1,24 @@
 import { APICallError, generateText, Output } from "ai";
 import { addDays } from "./dates";
 import { sanitizeProfile, type Profile } from "./profile";
+import { goalsFor, type Goals } from "./goals";
+import { todayDate } from "./dates";
+import { OWNER_ID } from "./users";
 import { baseRoutine, routineModelSchema, routinePrompt, sanitizeRoutine, type MetricsForRoutine, type Routine } from "./routine";
 import { gatewayOptions, hasGatewayAuth, visionModel } from "./vision";
 import type { DailyLog, HealthStore, Workout } from "./types";
 
 export async function loadProfile(store: HealthStore): Promise<Profile> {
   return sanitizeProfile(await store.getDoc("profile"));
+}
+
+/** This person's plan numbers (start and goal weight, dates, age…). */
+export function goalsFromProfile(userId: string, profile: Profile): Goals {
+  return goalsFor(userId === OWNER_ID, profile, todayDate());
+}
+
+export async function loadGoals(store: HealthStore, userId: string): Promise<Goals> {
+  return goalsFromProfile(userId, await loadProfile(store));
 }
 
 /** Saved routine, or the plain starting one built from the profile. */
@@ -60,6 +72,7 @@ export async function generateRoutine(opts: {
   profile: Profile;
   metrics: MetricsForRoutine;
   coachText?: string;
+  goals?: Goals;
 }): Promise<Routine> {
   if (!hasGatewayAuth()) {
     throw new RoutineAiError("La IA no está conectada aquí (falta autenticación del AI Gateway).", 503);
@@ -68,7 +81,7 @@ export async function generateRoutine(opts: {
     const { output } = await generateText({
       model: visionModel(),
       instructions: SYSTEM,
-      prompt: routinePrompt(opts.profile, opts.metrics, opts.coachText),
+      prompt: routinePrompt(opts.profile, opts.metrics, opts.coachText, opts.goals),
       providerOptions: gatewayOptions(opts.coachText ? "rutina-coach" : "rutina"),
       output: Output.object({ schema: routineModelSchema }),
     });
