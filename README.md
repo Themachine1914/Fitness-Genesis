@@ -104,6 +104,22 @@ JSON de ingesta (los campos se pueden omitir; reenviar el mismo día actualiza):
 }
 ```
 
+## Salud del iPhone → Bitácora (Health Auto Export)
+
+`POST /api/health/import` recibe **todo** lo que manda Health Auto Export (Premium) y lo guarda en `health_samples` (una fila por lectura: métrica, valor, unidad, hora, fuente). Reenviar lo mismo actualiza, no duplica. Con eso se rehace el resumen del día (pasos, kcal activas, FC en reposo, HRV, sueño, peso, presión de la mañana, cintura) y los entrenos. La futura app nativa manda a la misma dirección con `{ "samples": [...], "workouts": [...] }`.
+
+Antes: corre `supabase/migrations/007_health_samples.sql` en el SQL editor.
+
+En Health Auto Export → Automatizaciones → nueva → **REST API**:
+1. URL: `https://TU-DOMINIO/api/health/import`
+2. Header: `Authorization` = `Bearer TU_INGEST_TOKEN`
+3. Formato **JSON**, versión **2**; Métricas: todas; Entrenamientos: sí
+4. **Resumir datos**: activado, agrupado por **hora** (así iPhone + Watch no duplican pasos)
+5. Rango: **Desde la última sincronización**; frecuencia: cada 1 hora
+6. Actualización en segundo plano activada. Solo manda con el iPhone desbloqueado; iOS decide la hora exacta.
+
+Cada envío queda anotado en `health_imports` (cuántas lecturas, días y avisos).
+
 ## Atajo de iOS (resumen)
 
 La guía completa está en la app, página **Atajo**.

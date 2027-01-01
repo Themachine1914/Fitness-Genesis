@@ -1,5 +1,6 @@
 import type { MealSplitPct, MealType, SplitScenarioId } from "./plan";
 import type { SportId } from "./sports";
+import type { HealthImportRecord, HealthSample } from "./health-import";
 
 export type LogSource = "manual" | "apple_health" | "merged";
 
@@ -157,6 +158,8 @@ export type StoreData = {
   menuPrefs?: Record<string, MenuPref>;
   shoppingChecks?: ShoppingCheck[];
   settings?: AppSettings;
+  healthSamples?: HealthSample[];
+  healthImports?: (HealthImportRecord & { receivedAt: string })[];
 };
 
 export type IngestWorkout = {
@@ -246,6 +249,10 @@ export type HealthStore = {
   recordPref: (itemId: string, kind: "pick" | "swapIn" | "swapOut") => Promise<MenuPref>;
   listShoppingChecks: (rangeStart: string, weeks: number) => Promise<ShoppingCheck[]>;
   upsertShoppingCheck: (row: ShoppingCheck) => Promise<ShoppingCheck>;
+  /** Inserts or updates by (metric, start, source). Returns how many rows were written. */
+  upsertHealthSamples: (samples: HealthSample[]) => Promise<number>;
+  listHealthSamples: (fromDay: string, toDay: string) => Promise<HealthSample[]>;
+  recordHealthImport: (row: HealthImportRecord) => Promise<void>;
   getSettings: () => Promise<AppSettings>;
   updateSettings: (
     patch: Partial<

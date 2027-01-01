@@ -1,6 +1,7 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { isSplitScenario, sanitizeSplit } from "./day-plans";
+import { dedupeSamples, sampleKey } from "./health-import";
 import { normalizeWorkout, workoutKey } from "./merge";
 import { sanitizeAlcoholShopping, sanitizeBudgetRd } from "./products";
 import { defaultSettings, isSportId } from "./sports";
@@ -46,6 +47,8 @@ async function load(): Promise<StoreData> {
       dayFood: parsed.dayFood ?? {},
       menuPrefs: parsed.menuPrefs ?? {},
       shoppingChecks: parsed.shoppingChecks ?? [],
+      healthSamples: parsed.healthSamples ?? [],
+      healthImports: parsed.healthImports ?? [],
       settings: {
         ...defaultSettings(),
         ...parsed.settings,
@@ -227,6 +230,30 @@ export const jsonStore: HealthStore = {
       data.menuPrefs[itemId] = cur;
       await save(data);
       return cur;
+    });
+  },
+  async upsertHealthSamples(samples) {
+    if (!samples.length) return 0;
+    return enqueue(async () => {
+      const data = await load();
+      const rows = new Map((data.healthSamples ?? []).map((r) => [sampleKey(r), r]));
+      for (const sample of dedupeSamples(samples)) rows.set(sampleKey(sample), sample);
+      data.healthSamples = [...rows.values()];
+      await save(data);
+      return samples.length;
+    });
+  },
+  async listHealthSamples(fromDay, toDay) {
+    const data = await load();
+    return (data.healthSamples ?? [])
+      .filter((r) => r.day >= fromDay && r.day <= toDay)
+      .sort((a, b) => a.start.localeCompare(b.start));
+  },
+  async recordHealthImport(row) {
+    return enqueue(async () => {
+      const data = await load();
+      data.healthImports = [...(data.healthImports ?? []), { ...row, receivedAt: new Date().toISOString() }].slice(-200);
+      await save(data);
     });
   },
   async getSettings() {

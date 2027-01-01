@@ -1,6 +1,7 @@
 import postgres from "postgres";
 import { isoDay, isoStamp } from "./dates";
 import { isSplitScenario, sanitizeSplit } from "./day-plans";
+import { dedupeSamples, type HealthSample } from "./health-import";
 import { normalizeWorkout, workoutKey } from "./merge";
 import { sanitizeAlcoholShopping, sanitizeBudgetRd } from "./products";
 import { defaultSettings, isSportId, type SportId } from "./sports";
@@ -52,6 +53,11 @@ function n(v: number | string | null | undefined): number | undefined {
   if (v == null) return undefined;
   const x = typeof v === "number" ? v : Number(v);
   return Number.isFinite(x) ? x : undefined;
+}
+
+function jsonObject(v: unknown): Record<string, unknown> | undefined {
+  const parsed = typeof v === "string" ? (() => { try { return JSON.parse(v); } catch { return undefined; } })() : v;
+  return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? (parsed as Record<string, unknown>) : undefined;
 }
 
 function pgCode(err: unknown): string | undefined {
@@ -506,6 +512,67 @@ export const pgStore: HealthStore = {
       if (isMissingRelation(err)) return empty;
       throw err;
     }
+  },
+  async upsertHealthSamples(samples) {
+    const rows = dedupeSamples(samples);
+    const db = sql();
+    let written = 0;
+    // Arrays + unnest: one round trip per 1,000 rows instead of one per reading.
+    for (let i = 0; i < rows.length; i += 1000) {
+      const chunk = rows.slice(i, i + 1000);
+      await db`
+        insert into health_samples (metric, start_at, source, end_at, day, value, unit, origin, extra, received_at)
+        select metric, start_at, source, end_at, day, value, unit, origin, extra::jsonb, now()
+        from unnest(
+          ${chunk.map((r) => r.metric)}::text[],
+          ${chunk.map((r) => r.start)}::timestamptz[],
+          ${chunk.map((r) => r.source)}::text[],
+          ${chunk.map((r) => r.end ?? null)}::timestamptz[],
+          ${chunk.map((r) => r.day)}::date[],
+          ${chunk.map((r) => (r.value == null ? null : String(r.value)))}::numeric[],
+          ${chunk.map((r) => r.unit)}::text[],
+          ${chunk.map((r) => r.origin)}::text[],
+          ${chunk.map((r) => (r.extra ? JSON.stringify(r.extra) : null))}::text[]
+        ) as t(metric, start_at, source, end_at, day, value, unit, origin, extra)
+        on conflict (metric, start_at, source) do update set
+          end_at = excluded.end_at,
+          day = excluded.day,
+          value = excluded.value,
+          unit = excluded.unit,
+          origin = excluded.origin,
+          extra = excluded.extra,
+          received_at = excluded.received_at
+      `;
+      written += chunk.length;
+    }
+    return written;
+  },
+  async listHealthSamples(fromDay, toDay) {
+    const rows = await sql()`
+      select * from health_samples
+      where day >= ${fromDay}::date and day <= ${toDay}::date
+      order by start_at
+    `;
+    return rows.map(
+      (r) =>
+        ({
+          metric: String(r.metric),
+          start: isoStamp(r.start_at),
+          end: r.end_at ? isoStamp(r.end_at) : undefined,
+          day: isoDay(r.day),
+          value: n(r.value as number | string | null),
+          unit: String(r.unit ?? ""),
+          source: String(r.source ?? ""),
+          origin: r.origin === "app" ? "app" : "health_auto_export",
+          extra: jsonObject(r.extra),
+        }) satisfies HealthSample,
+    );
+  },
+  async recordHealthImport(row) {
+    await sql()`
+      insert into health_imports (origin, samples, workouts, days, warnings)
+      values (${row.origin}, ${row.samples}, ${row.workouts}, ${row.days}::text[], ${row.warnings.slice(0, 50)}::text[])
+    `;
   },
   async getSettings() {
     const rows = await sql()`select * from settings where id = 'default' limit 1`;
