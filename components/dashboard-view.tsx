@@ -698,7 +698,7 @@ export function HoyTocaCard({
           <div className="well p-3">
             <p className="text-sm text-[var(--muted)]">Calorías</p>
             <p className="font-serif text-xl tabular-nums">
-              {Math.round(kcal)} / {calorieTarget}
+              {Math.round(kcal).toLocaleString("es-DO")} / {calorieTarget.toLocaleString("es-DO")}
             </p>
             <p className="text-[13px] text-[var(--muted)]">
               {kcalLeft >= 0 ? `Quedan ${Math.round(kcalLeft)}` : `${Math.round(-kcalLeft)} de más`}, plan {Math.round(plannedKcal)}

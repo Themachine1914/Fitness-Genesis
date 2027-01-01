@@ -43,7 +43,7 @@ export function hoyToca(date: string, routine?: Routine | null): HoyToca {
     return {
       kind,
       title: day.title,
-      hint: day.kind === "descanso" ? "Recupera. Una caminata suave si te provoca." : `${kindLabel(day.kind)} · ${day.minutes} min`,
+      hint: day.kind === "descanso" ? "Recupera. Una caminata suave si te provoca." : `${day.minutes} minutos de ${kindLabel(day.kind).toLowerCase()}`,
       exercises: day.exercises,
       minutes: day.minutes,
       fromRoutine: true,
