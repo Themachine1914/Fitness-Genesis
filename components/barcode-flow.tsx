@@ -361,7 +361,7 @@ export function BarcodeFlow({
                     setAmount({ kind: "servings", count: n });
                   }}
                 >
-                  {n === 0.5 ? "½" : n === 1.5 ? "1½" : n} {n === 1 ? "porción" : "porciones"}
+                  {n === 0.5 ? "½" : n === 1.5 ? "1½" : n} {n <= 1 ? "porción" : "porciones"}
                 </button>
               ))}
             </div>
