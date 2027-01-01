@@ -50,7 +50,7 @@ export function BarcodeFlow({
   mealType: MealType;
   date: string;
   onSaved: (meal: Meal) => void;
-  /** Design previews only: opens straight on this food. */
+  /** Opens straight on this food (design previews). */
   demoFood?: ScannedFood;
 }) {
   const [open, setOpen] = useState(Boolean(demoFood));
