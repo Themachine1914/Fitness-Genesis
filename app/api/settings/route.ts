@@ -1,6 +1,7 @@
 import { isSplitScenario, sanitizeSplit, splitForScenario } from "@/lib/day-plans";
 import { json, requireUser } from "@/lib/http";
 import { sanitizeAlcoholShopping, sanitizeBudgetRd } from "@/lib/products";
+import { sanitizeLadleCups } from "@/lib/portions";
 import { isSportId } from "@/lib/sports";
 import { getStore } from "@/lib/store";
 import type { MealSplitPct } from "@/lib/plan";
@@ -23,6 +24,7 @@ export async function PUT(req: Request) {
     splitScenario?: string;
     weeklyBudgetRd?: number | null;
     alcoholShopping?: string[];
+    ladleCups?: number;
   } | null;
   if (!body) return json({ error: "JSON inválido" }, 400);
   if (body.sportFocus != null && !isSportId(body.sportFocus)) {
@@ -38,6 +40,7 @@ export async function PUT(req: Request) {
     splitScenario,
     weeklyBudgetRd: body.weeklyBudgetRd !== undefined ? sanitizeBudgetRd(body.weeklyBudgetRd) : undefined,
     alcoholShopping: body.alcoholShopping !== undefined ? sanitizeAlcoholShopping(body.alcoholShopping) : undefined,
+    ladleCups: body.ladleCups !== undefined ? sanitizeLadleCups(body.ladleCups) : undefined,
   });
   return json({ settings });
 }

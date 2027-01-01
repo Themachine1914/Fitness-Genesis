@@ -54,6 +54,7 @@ export const DEFAULT_SETTINGS = {
   splitScenario: "balanceado" as const,
   weeklyBudgetRd: null as number | null,
   alcoholShopping: [] as string[],
+  ladleCups: 0.75,
 };
 
 export function defaultSettings() {
@@ -66,6 +67,7 @@ export function defaultSettings() {
     splitScenario: DEFAULT_SETTINGS.splitScenario,
     weeklyBudgetRd: DEFAULT_SETTINGS.weeklyBudgetRd,
     alcoholShopping: [...DEFAULT_SETTINGS.alcoholShopping],
+    ladleCups: DEFAULT_SETTINGS.ladleCups,
     updatedAt: new Date().toISOString(),
   };
 }

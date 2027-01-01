@@ -3,6 +3,7 @@ import path from "node:path";
 import { isSplitScenario, sanitizeSplit } from "./day-plans";
 import { dedupeSamples, sampleKey } from "./health-import";
 import { normalizeWorkout, workoutKey } from "./merge";
+import { sanitizeLadleCups } from "./portions";
 import { sanitizeAlcoholShopping, sanitizeBudgetRd } from "./products";
 import { defaultSettings, isSportId } from "./sports";
 import type { HealthStore, MenuPref, ShoppingCheck, StoreData } from "./types";
@@ -61,6 +62,7 @@ async function load(): Promise<StoreData> {
           : defaultSettings().splitScenario,
         weeklyBudgetRd: sanitizeBudgetRd(parsed.settings?.weeklyBudgetRd),
         alcoholShopping: sanitizeAlcoholShopping(parsed.settings?.alcoholShopping),
+        ladleCups: sanitizeLadleCups(parsed.settings?.ladleCups) ?? defaultSettings().ladleCups,
       },
     };
   } catch {
@@ -284,6 +286,7 @@ export const jsonStore: HealthStore = {
         weeklyBudgetRd: patch.weeklyBudgetRd !== undefined ? sanitizeBudgetRd(patch.weeklyBudgetRd) : current.weeklyBudgetRd,
         alcoholShopping:
           patch.alcoholShopping !== undefined ? sanitizeAlcoholShopping(patch.alcoholShopping) : current.alcoholShopping,
+        ladleCups: sanitizeLadleCups(patch.ladleCups) ?? current.ladleCups ?? defaultSettings().ladleCups,
         updatedAt: new Date().toISOString(),
       };
       data.settings = next;

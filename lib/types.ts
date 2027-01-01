@@ -59,6 +59,8 @@ export type AppSettings = {
   splitScenario: SplitScenarioId;
   weeklyBudgetRd: number | null;
   alcoholShopping: string[];
+  /** Size of his own serving ladle, in cups ("mi cucharón"). */
+  ladleCups: number;
   updatedAt: string;
 };
 
@@ -93,6 +95,10 @@ export type FoodItem = {
   carbsG: number;
   fatG: number;
   sodiumMg: number;
+  /** Home measure the AI used (cucharón, pieza, taza…), when it applies. */
+  measure?: string;
+  /** How many of that measure the AI saw in the photo. */
+  measureCount?: number;
 };
 
 export type ClarifyQuestion = {
@@ -266,6 +272,7 @@ export type HealthStore = {
         | "splitScenario"
         | "weeklyBudgetRd"
         | "alcoholShopping"
+        | "ladleCups"
       >
     >,
   ) => Promise<AppSettings>;
