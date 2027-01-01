@@ -18,6 +18,7 @@
   - `lib/food-targets.ts`: metas sugeridas = reposo (Mifflin, peso, estatura, edad) + energía activa promedio de Salud (14 días, sin hoy) + 10 % digestión − 625 kcal (1¼ lb/sem), nunca bajo reposo; proteína ¾ g por lb de meta. Solo se aplican cuando él toca "Usar estas metas" (PUT `/api/settings`).
 
 - Código de barras (Comida, `components/barcode-flow.tsx`): lee EAN/UPC con `@zxing/browser` (cámara en vivo, foto del código o números escritos). `/api/foods/barcode` busca primero en `scanned_foods` (migración 010) y después en Open Food Facts (se guarda). Si no aparece, `/api/foods/label` manda la foto de la tabla de nutrición a la IA (`lib/label-ai.ts`). `lib/barcode.ts` valida el dígito de control, convierte OFF (sodio y sal vienen en gramos, kJ ÷ 4.184) y arma el ítem por porciones o gramos. Cada escaneo se anota como su propia comida.
+- Editar una comida anotada (`components/meal-row.tsx`, PATCH `/api/meals` con `{ id, date, scales }`): cada ítem guarda `scale` (veces lo anotado) y `basePortion`; `rescaleMeal` recalcula desde la escala guardada, así editar dos veces no multiplica de más. Borrar pide confirmación.
 - Fibra y azúcar: opcionales en `FoodItem` (`fiberG`, `sugarG`); la foto y las etiquetas los llenan cuando pueden; `fiberSugar(items)` los suma.
 
 ## Diseño "Báscula" (escogido por Genesis el 1 ene 2027)

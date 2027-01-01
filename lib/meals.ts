@@ -211,3 +211,41 @@ export function fiberSugar(items: FoodItem[]) {
     sugarG: withSugar.length ? round1(withSugar.reduce((s, i) => s + (i.sugarG ?? 0), 0)) : null,
   };
 }
+
+/** Readable amount: 0.5 → "½", 1.5 → "1½", 3 → "3". */
+export function formatScale(n: number) {
+  const whole = Math.floor(n);
+  const frac = Math.round((n - whole) * 4) / 4;
+  const f = frac === 0.5 ? "½" : frac === 0.25 ? "¼" : frac === 0.75 ? "¾" : "";
+  if (!f) return String(Math.round(n * 100) / 100);
+  return whole ? `${whole}${f}` : f;
+}
+
+/**
+ * Sets each item's amount to `scales[i]` times what was first logged
+ * (3 beers instead of 1, half the plate), and recomputes the meal totals.
+ * Works from the item's own saved scale, so editing twice doesn't compound.
+ */
+export function rescaleMeal<T extends { items: FoodItem[] }>(meal: T, scales: number[]) {
+  const items = meal.items.map((item, i) => {
+    const target = scales[i];
+    if (target == null || !Number.isFinite(target) || target <= 0) return item;
+    const current = item.scale ?? 1;
+    const f = target / current;
+    const basePortion = item.basePortion ?? item.portion;
+    return {
+      ...item,
+      scale: target,
+      basePortion,
+      portion: target === 1 ? basePortion : `${formatScale(target)} × ${basePortion}`,
+      calories: round0(item.calories * f),
+      proteinG: round1(item.proteinG * f),
+      carbsG: round1(item.carbsG * f),
+      fatG: round1(item.fatG * f),
+      sodiumMg: round0(item.sodiumMg * f),
+      fiberG: item.fiberG == null ? undefined : round1(item.fiberG * f),
+      sugarG: item.sugarG == null ? undefined : round1(item.sugarG * f),
+    };
+  });
+  return { ...meal, items, ...totalsFromItems(items) };
+}

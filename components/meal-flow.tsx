@@ -18,6 +18,7 @@ import type { Meal, MealEstimate, PlannedMeal } from "@/lib/types";
 import { compressImage } from "@/lib/image";
 import { fiberSugar } from "@/lib/meals";
 import { BarcodeFlow } from "./barcode-flow";
+import { MealRow } from "./meal-row";
 import { Button } from "./ui/button";
 import { Label } from "./ui/label";
 import { Textarea } from "./ui/textarea";
@@ -413,23 +414,12 @@ export function MealFlow() {
         {meals.length === 0 ? <p className="text-sm text-stone-500">Ninguna todavía.</p> : null}
         <ul className="space-y-2">
           {meals.map((m) => (
-            <li key={m.id} className="flex items-center gap-3 rounded-2xl border border-white/8 bg-white/4 p-2">
-              {m.photoThumb ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={m.photoThumb} alt="" className="h-14 w-14 rounded-xl object-cover" />
-              ) : (
-                <div className="h-14 w-14 rounded-xl bg-white/5" />
-              )}
-              <div className="min-w-0 flex-1">
-                <p className="capitalize">{m.mealType}</p>
-                <p className="truncate text-xs text-stone-400">
-                  {m.calories} kcal, {Math.round(m.proteinG)} g, {m.description}
-                </p>
-              </div>
-              <button type="button" className="text-xs text-rose-300" onClick={() => remove(m.id)}>
-                Quitar
-              </button>
-            </li>
+            <MealRow
+              key={m.id}
+              meal={m}
+              onChange={(updated) => setMeals((list) => list.map((x) => (x.id === updated.id ? updated : x)))}
+              onDelete={remove}
+            />
           ))}
         </ul>
       </section>

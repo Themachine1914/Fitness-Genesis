@@ -3,6 +3,7 @@ import { json, requireUser } from "@/lib/http";
 import { getStore } from "@/lib/store";
 import type { Meal } from "@/lib/types";
 import { nid } from "@/lib/utils";
+import { rescaleMeal } from "@/lib/meals";
 
 export async function GET(req: Request) {
   const denied = await requireUser();
@@ -49,4 +50,20 @@ export async function DELETE(req: Request) {
   if (!id) return json({ error: "Falta id" }, 400);
   await getStore().deleteMeal(id);
   return json({ ok: true });
+}
+
+/** Changes how much of each item he ate ({ id, date, scales }): 3 = three times what he first logged. */
+export async function PATCH(req: Request) {
+  const denied = await requireUser();
+  if (denied) return denied;
+  const body = (await req.json().catch(() => null)) as { id?: string; date?: string; scales?: unknown } | null;
+  if (!body?.id || !isValidDate(body.date)) return json({ error: "Falta la comida" }, 400);
+  const scales = Array.isArray(body.scales) ? body.scales.map((v) => Number(v)) : [];
+  if (!scales.length || scales.some((v) => !Number.isFinite(v) || v <= 0 || v > 20)) {
+    return json({ error: "Cantidad no válida" }, 400);
+  }
+  const store = getStore();
+  const meal = (await store.listMeals(body.date!, body.date!)).find((m) => m.id === body.id);
+  if (!meal) return json({ error: "No encontré esa comida" }, 404);
+  return json({ meal: await store.updateMeal(rescaleMeal(meal, scales)) });
 }

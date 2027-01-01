@@ -100,6 +100,10 @@ export type FoodItem = {
   sodiumMg: number;
   fiberG?: number;
   sugarG?: number;
+  /** Times the amount first logged (3 = three beers instead of one). Missing = 1. */
+  scale?: number;
+  /** Portion text as first logged, kept when he changes the amount. */
+  basePortion?: string;
   /** Home measure the AI used (cucharón, pieza, taza…), when it applies. */
   measure?: string;
   /** How many of that measure the AI saw in the photo. */
@@ -252,6 +256,8 @@ export type HealthStore = {
   listMeals: (from: string, to: string) => Promise<Meal[]>;
   addMeal: (meal: Meal) => Promise<Meal>;
   deleteMeal: (id: string) => Promise<void>;
+  /** Replaces a meal's items and totals (same id and date). */
+  updateMeal: (meal: Meal) => Promise<Meal>;
   listPlanned: (from: string, to: string) => Promise<PlannedMeal[]>;
   addPlanned: (plan: PlannedMeal) => Promise<PlannedMeal>;
   deletePlanned: (id: string) => Promise<void>;

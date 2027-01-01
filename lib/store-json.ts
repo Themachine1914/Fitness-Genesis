@@ -140,6 +140,14 @@ export const jsonStore: HealthStore = {
       return meal;
     });
   },
+  async updateMeal(meal) {
+    return enqueue(async () => {
+      const data = await load();
+      data.meals = data.meals.map((m) => (m.id === meal.id ? { ...m, ...meal } : m));
+      await save(data);
+      return meal;
+    });
+  },
   async deleteMeal(id) {
     return enqueue(async () => {
       const data = await load();

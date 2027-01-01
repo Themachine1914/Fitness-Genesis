@@ -307,6 +307,21 @@ export const pgStore: HealthStore = {
   async deleteMeal(id) {
     await sql()`delete from meals where id = ${id}`;
   },
+  async updateMeal(meal) {
+    const db = sql();
+    await db`
+      update meals set
+        description = ${meal.description},
+        items = ${db.json(meal.items as never)},
+        calories = ${meal.calories},
+        protein_g = ${meal.proteinG},
+        carbs_g = ${meal.carbsG},
+        fat_g = ${meal.fatG},
+        sodium_mg = ${meal.sodiumMg}
+      where id = ${meal.id}
+    `;
+    return meal;
+  },
   async listPlanned(from, to) {
     try {
       const rows = await sql()`
