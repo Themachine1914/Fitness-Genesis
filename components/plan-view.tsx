@@ -50,7 +50,7 @@ function SectionHead({ step, title, note }: { step: number; title: string; note?
 
 type TargetsData = { suggestion: TargetSuggestion; current: { calorieTarget: number; proteinTargetG: number } };
 
-/** `demo` fills the screen with sample data and skips the API (for the design preview only). */
+/** `demo` fills the screen with sample data and skips the API (for design previews). */
 export function PlanView({ demo }: { demo?: { profile: Profile; routine: Routine; targets: TargetsData } } = {}) {
   const [profile, setProfile] = useState<Profile | null>(demo?.profile ?? null);
   const [routine, setRoutine] = useState<Routine | null>(demo?.routine ?? null);
