@@ -84,7 +84,7 @@ export function ComprasView() {
   return (
     <div className="space-y-5">
       <header>
-        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-amber-400/80">Nacional · precios aprox.</p>
+        <p className="text-xs font-semibold text-amber-400/80">Nacional · precios aprox.</p>
         <h1 className="font-serif mt-2 text-3xl">Lista de compras</h1>
         <p className="mt-1 text-sm text-stone-400">
           Del menú rotativo ({list.from.slice(5)} → {list.to.slice(5)}). Plan criollo de cada día, o el que elegiste.
@@ -92,7 +92,7 @@ export function ComprasView() {
       </header>
 
       <section className="rounded-3xl border border-white/8 bg-white/4 p-4">
-        <p className="text-[11px] uppercase tracking-wide text-stone-500">Periodo</p>
+        <p className="text-xs text-stone-500">Periodo</p>
         <div className="mt-2 grid grid-cols-2 gap-2">
           {([1, 2] as const).map((w) => (
             <button
@@ -107,7 +107,7 @@ export function ComprasView() {
             </button>
           ))}
         </div>
-        <label className="mt-4 block text-[11px] uppercase tracking-wide text-stone-500">Presupuesto semanal (RD$)</label>
+        <label className="mt-4 block text-xs text-stone-500">Presupuesto semanal (RD$)</label>
         <div className="mt-2 flex items-center gap-2">
           <input
             className="h-12 flex-1 rounded-2xl border border-white/10 bg-black/25 px-3 text-lg"

@@ -1,32 +1,103 @@
 @import "tailwindcss";
 
+/*
+ * Bitácora, estilo "Báscula": the enamel and dial of an old pharmacy scale.
+ * Enamel mint background, white dial panels, ink text, one red needle for
+ * alerts and the goal, brass for the stretch still to go.
+ */
 :root {
-  --bg: #14100c;
-  --ink: #f6eee4;
-  color-scheme: dark;
+  --enamel: #d8e8df;
+  --dial: #fbfcf9;
+  --ink: #1e2a24;
+  --needle: #c8281e;
+  --brass: #b08a3e;
+  --muted: #56655c;
+  --bg: var(--enamel);
+  color-scheme: light;
+}
+
+/*
+ * The app's screens were written for a dark theme (light text, white films,
+ * amber buttons). Rather than rewrite every class, the palette is remapped so
+ * each class keeps its meaning on the light enamel: "light text" becomes ink,
+ * a white film becomes a faint ink film, amber buttons become ink buttons,
+ * rose stays the alert red and emerald the good green.
+ */
+@theme {
+  --color-white: #1e2a24;
+  --color-black: #fbfcf9;
+
+  --color-stone-50: #1e2a24;
+  --color-stone-100: #1e2a24;
+  --color-stone-200: #25332c;
+  --color-stone-300: #2f3e36;
+  --color-stone-400: #46554c;
+  --color-stone-500: #56655c;
+  --color-stone-600: #647269;
+  --color-stone-950: #fbfcf9;
+
+  --color-amber-100: #5a4210;
+  --color-amber-200: #6e5214;
+  --color-amber-300: #7f5f16;
+  --color-amber-400: #1e2a24;
+
+  --color-rose-100: #7e1710;
+  --color-rose-200: #8f1b12;
+  --color-rose-300: #a3201a;
+  --color-rose-400: #c8281e;
+  --color-rose-500: #c8281e;
+
+  --color-emerald-100: #0f4a2e;
+  --color-emerald-200: #145c39;
+  --color-emerald-300: #1a6b43;
+  --color-emerald-400: #2e8b57;
 }
 
 @theme inline {
-  --color-background: var(--bg);
+  --color-background: var(--enamel);
   --color-foreground: var(--ink);
-  --font-sans: var(--font-figtree);
-  --font-serif: var(--font-fraunces);
+  --font-sans: var(--font-archivo);
+  --font-serif: var(--font-archivo);
 }
 
 html {
-  background: var(--bg);
+  background: var(--enamel);
 }
 
 body {
   min-height: 100dvh;
-  background:
-    radial-gradient(1200px 500px at 20% -10%, rgba(228, 163, 90, 0.16), transparent 55%),
-    radial-gradient(800px 400px at 110% 10%, rgba(63, 143, 107, 0.12), transparent 50%),
-    var(--bg);
+  background: var(--enamel);
   color: var(--ink);
-  font-family: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
 }
 
+/* Headings that used the old serif now use the wide cut of Archivo, like the numbers on the dial. */
 .font-serif {
-  font-family: var(--font-serif), ui-serif, Georgia, serif;
+  font-family: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
+  font-weight: 800;
+  font-variation-settings: "wdth" 118;
+  letter-spacing: -0.01em;
+}
+
+.wide {
+  font-variation-settings: "wdth" 118;
+}
+
+:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .bascula-needle {
+    animation: bascula-swing 1.1s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+  }
+  @keyframes bascula-swing {
+    from {
+      transform: rotate(-70deg);
+    }
+    to {
+      transform: rotate(0deg);
+    }
+  }
 }

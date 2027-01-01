@@ -2,36 +2,36 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Apple, Camera, Home, NotebookPen, ShoppingCart, Utensils } from "lucide-react";
 import { cn } from "@/lib/utils";
 
+/** Four places: today, food, health data, progress. Everything else hangs off them. */
 const items = [
-  { href: "/", label: "Hoy", icon: Home },
-  { href: "/menu", label: "Menú", icon: Utensils },
-  { href: "/compras", label: "Compras", icon: ShoppingCart },
-  { href: "/comida", label: "Foto", icon: Camera },
-  { href: "/registro", label: "Registro", icon: NotebookPen },
-  { href: "/atajo", label: "Atajo", icon: Apple },
+  { href: "/", label: "Hoy", also: [] as string[] },
+  { href: "/comida", label: "Comida", also: ["/menu", "/compras"] },
+  { href: "/salud", label: "Salud", also: ["/registro", "/atajo"] },
+  { href: "/progreso", label: "Progreso", also: ["/ajustes"] },
 ];
 
 export function BottomNav() {
   const path = usePathname();
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-white/8 bg-[#16110d]/92 backdrop-blur-md pb-[env(safe-area-inset-bottom)]">
-      <ul className="mx-auto grid max-w-lg grid-cols-6">
+    <nav
+      aria-label="Secciones"
+      className="fixed inset-x-0 bottom-0 z-40 border-t-2 border-[var(--ink)] bg-[var(--enamel)] pb-[env(safe-area-inset-bottom)]"
+    >
+      <ul className="mx-auto grid max-w-lg grid-cols-4">
         {items.map((item) => {
-          const active = path === item.href;
-          const Icon = item.icon;
+          const active = path === item.href || item.also.includes(path);
           return (
             <li key={item.href}>
               <Link
                 href={item.href}
+                aria-current={active ? "page" : undefined}
                 className={cn(
-                  "flex flex-col items-center gap-1 py-2.5 text-[10px] font-medium",
-                  active ? "text-amber-300" : "text-stone-500",
+                  "block py-3.5 text-center text-[14px]",
+                  active ? "wide font-extrabold underline decoration-2 underline-offset-[6px]" : "text-stone-500",
                 )}
               >
-                <Icon className="h-5 w-5" />
                 {item.label}
               </Link>
             </li>

@@ -177,3 +177,17 @@ test("native app format lands in the same samples", () => {
   assert.equal(log.steps, 500);
   assert.equal(log.bpDiastolic, 84);
 });
+
+test("health view: Spanish names, kg to lb, steps add up without doubling", async () => {
+  const { metricViews } = await import("./health-view");
+  const { samples } = parseHealthAutoExport(hae);
+  const views = metricViews(samples, ["2026-12-01", "2026-12-02"]);
+  const steps = views.find((v) => v.metric === "step_count");
+  assert.equal(steps?.label, "Pasos");
+  assert.equal(steps?.latest.value, 2000);
+  const weight = views.find((v) => v.metric === "weight_body_mass");
+  assert.equal(weight?.unit, "lb");
+  assert.equal(Math.round((weight?.latest.value ?? 0) * 10) / 10, 286.6);
+  const bp = views.find((v) => v.metric === "blood_pressure");
+  assert.equal(bp?.latest.text, "128/80"); // the latest reading of the day
+});

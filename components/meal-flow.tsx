@@ -188,7 +188,7 @@ export function MealFlow() {
   return (
     <div className="space-y-5">
       <header>
-        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-amber-400/80">Reemplazo de MyFitnessPal</p>
+        <p className="text-xs font-semibold text-amber-400/80">Reemplazo de MyFitnessPal</p>
         <h1 className="font-serif mt-2 text-3xl">Foto de comida</h1>
         <p className="mt-1 text-sm text-stone-400">{DISCLAIMER}</p>
       </header>
@@ -304,6 +304,15 @@ export function MealFlow() {
           ) : null}
           <p className="text-2xl font-serif">
             {shown.calories} kcal · {Math.round(shown.proteinG)} g prot
+          </p>
+          <p className="text-sm font-semibold">
+            {(() => {
+              const kcalLeft = targets.calorieTarget - Math.round(totals.cal) - shown.calories;
+              const protLeft = Math.max(0, Math.round(targets.proteinTargetG - totals.p - shown.proteinG));
+              return kcalLeft >= 0
+                ? `Con esta comida te quedan ${kcalLeft} kcal hoy y te faltan ${protLeft} g de proteína.`
+                : `Con esta comida te pasas ${-kcalLeft} kcal de tu meta de hoy.`;
+            })()}
           </p>
           {plannedMeal ? (
             <p className="text-sm text-stone-400">

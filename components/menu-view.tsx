@@ -169,7 +169,7 @@ export function MenuView() {
   return (
     <div className="space-y-5">
       <header>
-        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-amber-400/80">Nacional · casa lun/jue</p>
+        <p className="text-xs font-semibold text-amber-400/80">Nacional · casa lun/jue</p>
         <h1 className="font-serif mt-2 text-3xl">Qué comer y beber</h1>
         <p className="mt-1 text-sm text-stone-400">{catalog.notes.general}</p>
         <Link href="/compras" className="mt-2 inline-block text-sm text-amber-300">
@@ -178,7 +178,7 @@ export function MenuView() {
       </header>
 
       <section className="rounded-3xl border border-white/8 bg-white/4 p-4">
-        <label className="text-[11px] uppercase tracking-wide text-stone-500">kcal de hoy</label>
+        <label className="text-xs text-stone-500">kcal de hoy</label>
         <div className="mt-2 flex items-center gap-2">
           <input
             className="h-12 w-28 rounded-2xl border border-white/10 bg-black/25 px-3 text-center text-lg"
@@ -191,14 +191,14 @@ export function MenuView() {
             prellenado {day.defaultCalorieTarget} · prot {day.proteinTargetG} g
           </p>
         </div>
-        <p className="mt-3 text-[11px] uppercase tracking-wide text-stone-500">Reparto de kcal</p>
+        <p className="mt-3 text-xs text-stone-500">Reparto de kcal</p>
         <div className="mt-2 grid grid-cols-3 gap-1.5">
           {(Object.values(SPLIT_SCENARIOS) as (typeof SPLIT_SCENARIOS)[SplitScenarioId][]).map((s) => (
             <button
               key={s.id}
               type="button"
               onClick={() => void saveScenario(s.id)}
-              className={`rounded-2xl px-2 py-2 text-[11px] leading-tight ${
+              className={`rounded-2xl px-2 py-2 text-xs leading-tight ${
                 day.splitScenario === s.id ? "bg-amber-400 text-stone-950" : "bg-black/30 text-stone-300"
               }`}
             >
@@ -219,7 +219,7 @@ export function MenuView() {
       </section>
 
       <section className="rounded-3xl border border-white/8 bg-white/4 p-4">
-        <p className="text-[11px] uppercase tracking-wide text-stone-500">Hoy: plan vs foto vs meta</p>
+        <p className="text-xs text-stone-500">Hoy: plan vs foto vs meta</p>
         <p className="font-serif mt-1 text-xl">
           {Math.round(day.plannedTotals.calories)} plan · {Math.round(day.eatenTotals.calories)} foto · {day.calorieTarget}{" "}
           kcal
@@ -255,7 +255,7 @@ export function MenuView() {
                 <article key={p.id} className="rounded-3xl border border-white/8 bg-white/4 p-4">
                   <div className="flex items-start justify-between gap-2">
                     <div>
-                      <p className="text-[11px] uppercase tracking-wide text-stone-500">{p.mealType}</p>
+                      <p className="text-xs text-stone-500">{p.mealType}</p>
                       <h3 className="font-medium leading-snug">{p.name}</h3>
                     </div>
                     <SodiumTag low={Boolean(p.lowSodium)} />
@@ -423,10 +423,10 @@ export function MenuView() {
 
 function SodiumTag({ low }: { low: boolean }) {
   return low ? (
-    <span className="shrink-0 rounded-full bg-emerald-400/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-200">
+    <span className="shrink-0 rounded-full bg-emerald-400/15 px-2 py-0.5 text-xs font-semibold text-emerald-200">
       Baja sal
     </span>
   ) : (
-    <span className="shrink-0 rounded-full bg-amber-400/15 px-2 py-0.5 text-[10px] text-amber-100">Cuidado sodio</span>
+    <span className="shrink-0 rounded-full bg-amber-400/15 px-2 py-0.5 text-xs text-amber-100">Cuidado sodio</span>
   );
 }

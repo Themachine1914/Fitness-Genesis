@@ -27,7 +27,7 @@ export function Scale({
       <div className="flex items-baseline justify-between">
         <Label>{label} (1–5)</Label>
         {low && high ? (
-          <p className="text-[11px] text-stone-500">
+          <p className="text-xs text-stone-500">
             {low} → {high}
           </p>
         ) : null}
@@ -87,10 +87,10 @@ export function CheckIn({
     <section className="rounded-3xl border border-amber-400/25 bg-amber-400/8 p-4">
       <div className="mb-3 flex items-start justify-between gap-3">
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-wide text-amber-300/90">10 segundos</p>
+          <p className="text-xs font-semibold text-amber-300/90">10 segundos</p>
           <h2 className="font-medium">Check-in de hoy</h2>
         </div>
-        {complete ? <span className="rounded-full bg-emerald-400/15 px-2 py-1 text-[11px] text-emerald-200">Hecho</span> : null}
+        {complete ? <span className="rounded-full bg-emerald-400/15 px-2 py-1 text-xs text-emerald-200">Hecho</span> : null}
       </div>
       <div className="space-y-3">
         {ROWS.map((row) => (

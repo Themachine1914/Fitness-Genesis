@@ -14,6 +14,7 @@ import type { MenuSuggestion } from "@/lib/menu";
 import type { MealSplitPct } from "@/lib/plan";
 import type { PlannedMeal } from "@/lib/types";
 import { CheckIn } from "./check-in";
+import { f0, f1, TicketRow, WeightHero } from "./bascula";
 
 const WeightChart = dynamic(() => import("./charts").then((m) => m.WeightChart), { ssr: false });
 const BpChart = dynamic(() => import("./charts").then((m) => m.BpChart), { ssr: false });
@@ -25,6 +26,14 @@ type Dashboard = {
   today: string;
   dayNumber: number;
   storage: string;
+  todayLog: {
+    steps?: number;
+    activeCalories?: number;
+    restingHr?: number;
+    hrvMs?: number;
+    sleepHours?: number;
+    bedtime?: string;
+  } | null;
   nutrition: {
     calories: number;
     proteinG: number;
@@ -74,7 +83,7 @@ type Dashboard = {
   badges: Badge[];
 };
 
-export function DashboardView() {
+export function DashboardView({ mode = "hoy" }: { mode?: "hoy" | "progreso" }) {
   const router = useRouter();
   const [data, setData] = useState<Dashboard | null>(null);
   const [error, setError] = useState("");
@@ -132,76 +141,18 @@ export function DashboardView() {
   if (!data) return <p className="text-stone-400">Cargando tu día…</p>;
 
   const earned = data.badges.filter((b) => b.earned).length;
+  const log = data.todayLog ?? {};
 
-  return (
-    <div className="space-y-6">
+  if (mode === "progreso") {
+    return (
+      <div className="space-y-6">
       <header>
-        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-amber-400/80">
-          Día {data.dayNumber} de {PLAN.weeks * 7} · foco {data.sportFocus.label}
-        </p>
-        <h1 className="font-serif mt-2 text-[2rem] leading-tight">Hola, Genesis</h1>
-        <p className="mt-1 text-sm text-stone-400">
-          {PLAN.startWeightLb} → {PLAN.goalWeightLb} lb · {data.sportFocus.calorieTarget} kcal ·{" "}
-          {data.sportFocus.proteinTargetG} g proteína
+        <h1 className="font-serif text-[2rem] leading-tight">Progreso</h1>
+        <p className="mt-1 text-sm text-stone-500">
+          {PLAN.startWeightLb} a {PLAN.goalWeightLb} lb en {PLAN.weeks} semanas, del 30 nov al 21 feb.
         </p>
       </header>
-
-      <HoyTocaCard
-        plan={data.hoyToca}
-        protein={data.nutrition.proteinG}
-        proteinTarget={data.sportFocus.proteinTargetG}
-        proteinLeft={data.proteinRemaining}
-        kcal={data.nutrition.calories}
-        calorieTarget={data.sportFocus.calorieTarget}
-        kcalLeft={data.kcalRemaining}
-        plannedKcal={data.plannedTotals.calories}
-        suggestions={data.suggestions}
-        chosenStyle={data.chosenStyle}
-        planLabel={data.generatedPlans.find((p) => p.id === data.chosenStyle)?.label}
-      />
-
       <ProgressCard progress={data.progress} />
-
-      <TodayWorkouts
-        date={data.today}
-        workouts={data.todayWorkouts ?? []}
-        weekDone={data.workoutsWeek.done}
-        weekTarget={data.workoutsWeek.target}
-        onChanged={() => void load().catch(() => undefined)}
-      />
-
-      <CheckIn
-        key={data.today}
-        date={data.today}
-        mood={data.checkin.mood}
-        stress={data.checkin.stress}
-        hunger={data.checkin.hunger}
-        onSaved={(next) =>
-          setData((prev) =>
-            prev
-              ? {
-                  ...prev,
-                  checkin: { ...next, complete: next.mood != null && next.stress != null && next.hunger != null },
-                }
-              : prev,
-          )
-        }
-      />
-
-      {data.latestBp?.flag === "crisis" ? (
-        <div className="rounded-3xl border border-rose-400/40 bg-rose-500/15 p-4">
-          <p className="font-semibold text-rose-100">Consulta a tu médico</p>
-          <p className="mt-1 text-sm text-rose-100/80">
-            Lectura {data.latestBp.systolic}/{data.latestBp.diastolic} (≥180/120). Esto no es un diagnóstico; busca
-            atención ahora.
-          </p>
-        </div>
-      ) : data.latestBp?.flag === "high" ? (
-        <div className="rounded-3xl border border-amber-400/30 bg-amber-400/10 p-4 text-sm text-amber-100">
-          Presión {data.latestBp.systolic}/{data.latestBp.diastolic} (≥140/90). Toma tu medicación y coméntalo en la
-          consulta.
-        </div>
-      ) : null}
 
       <section className="grid grid-cols-2 gap-3">
         <Stat
@@ -223,6 +174,39 @@ export function DashboardView() {
         <Stat label="Bebidas sem." value={`${data.alcohol}`} hint="por noche, esta semana" />
       </section>
 
+      <Card title="Peso vs. meta y ritmo saludable">
+        <p className="mb-3 text-xs text-stone-500">
+          Línea blanca = 250 lb. Verdes = 1–1.5 lb/sem (ritmo más seguro que ~3.3 lb/sem).
+        </p>
+        <WeightChart data={data.weightSeries} />
+      </Card>
+
+      <Card title="Presión de la mañana">
+        <p className="mb-3 text-xs text-stone-500">
+          Bandas ámbar 130/80 y rojas 140/90. Toma tu medicación aunque la curva baje.
+        </p>
+        <BpChart data={data.bpSeries} />
+      </Card>
+
+      <Card title="Sueño vs. 7 horas">
+        <p className="mb-3 text-xs text-stone-500">
+          Menos de 6 h varios días sube el hambre y la presión. La zona verde es ≥7 h.
+        </p>
+        <SleepChart data={data.sleepSeries} />
+      </Card>
+
+      <Card title="FC en reposo y HRV">
+        <p className="mb-3 text-xs text-stone-500">
+          FC reposo a la baja y HRV al alza = mejor recuperación. El atajo de Salud las manda juntas.
+        </p>
+        <HeartChart data={data.heartSeries} />
+      </Card>
+
+      <Card title="Sesiones por semana">
+        <p className="mb-3 text-xs text-stone-500">Meta 3/3. Lun / Mié / Vie gym; el resto caminata o descanso.</p>
+        <SessionsChart data={data.weeklySessions} />
+      </Card>
+
       <Card title={`Medallas · ${earned}/${data.badges.length}`}>
         <p className="text-xs text-stone-500">Semanas 3/3, cada 5 lb y rachas de 7 días.</p>
         <div className="grid grid-cols-3 gap-2">
@@ -234,73 +218,14 @@ export function DashboardView() {
               }`}
             >
               <p className="text-lg leading-none">{b.emoji}</p>
-              <p className="mt-1 text-[11px] font-semibold leading-tight">{b.title}</p>
-              <p className="mt-0.5 text-[10px] text-stone-500">{b.hint}</p>
+              <p className="mt-1 text-xs font-semibold leading-tight">{b.title}</p>
+              <p className="mt-0.5 text-xs text-stone-500">{b.hint}</p>
             </div>
           ))}
         </div>
       </Card>
 
-      <Card title="Hoy vs. metas">
-        <p className="text-xs text-stone-500">
-          Planificado ~{Math.round(data.plannedTotals.calories)} kcal · comido (foto) {Math.round(data.nutrition.calories)}{" "}
-          kcal · meta {data.sportFocus.calorieTarget}.
-        </p>
-        <Meter label="Calorías (foto)" value={data.nutrition.calories} target={data.sportFocus.calorieTarget} unit="kcal" />
-        <Meter label="Proteína (foto)" value={data.nutrition.proteinG} target={data.sportFocus.proteinTargetG} unit="g" />
-        <Meter
-          label="Sodio"
-          value={data.nutrition.sodiumMg}
-          target={PLAN.sodiumTargetMg}
-          unit="mg"
-          invert
-          warnAt={PLAN.sodiumUpperMg}
-        />
-        {data.nutrition.usedManual ? (
-          <p className="text-xs text-stone-500">Estás usando calorías/proteína manuales del registro.</p>
-        ) : null}
-        {!data.weekHasWaist ? (
-          <p className="text-xs text-amber-200/80">Cintura: anótala una vez esta semana (pulgadas).</p>
-        ) : null}
-        <div className="flex gap-2 pt-1">
-          <Link
-            href="/menu"
-            className="flex h-9 flex-1 items-center justify-center rounded-xl bg-amber-400 text-sm font-semibold text-stone-950"
-          >
-            Qué comer
-          </Link>
-          <Link
-            href="/comida"
-            className="flex h-9 flex-1 items-center justify-center rounded-xl border border-white/10 bg-white/8 text-sm font-semibold text-stone-100"
-          >
-            Foto
-          </Link>
-        </div>
-        {data.meals.length ? (
-          <ul className="space-y-2 pt-2">
-            {data.meals.map((m) => (
-              <li key={m.id} className="flex items-center gap-3 rounded-2xl bg-black/20 p-2">
-                {m.photoThumb ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={m.photoThumb} alt="" className="h-12 w-12 rounded-xl object-cover" />
-                ) : (
-                  <div className="h-12 w-12 rounded-xl bg-white/5" />
-                )}
-                <div className="min-w-0">
-                  <p className="capitalize text-sm">{m.mealType}</p>
-                  <p className="text-xs text-stone-400">
-                    {m.calories} kcal · {Math.round(m.proteinG)} g prot
-                  </p>
-                </div>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="text-sm text-stone-500">Todavía no hay comidas hoy. Una foto reemplaza a MyFitnessPal.</p>
-        )}
-      </Card>
-
-      <Card title="Deporte activo">
+      <Card title="Ajustes del plan">
         <p className="text-xs text-stone-500">
           El coach lee este foco en /api/summary y adapta el plan si lo cambias.
         </p>
@@ -392,43 +317,173 @@ export function DashboardView() {
         </div>
       </Card>
 
-      <Card title="Peso vs. meta y ritmo saludable">
-        <p className="mb-3 text-xs text-stone-500">
-          Línea blanca = 250 lb. Verdes = 1–1.5 lb/sem (ritmo más seguro que ~3.3 lb/sem).
-        </p>
-        <WeightChart data={data.weightSeries} />
-      </Card>
-
-      <Card title="Presión de la mañana">
-        <p className="mb-3 text-xs text-stone-500">
-          Bandas ámbar 130/80 y rojas 140/90. Toma tu medicación aunque la curva baje.
-        </p>
-        <BpChart data={data.bpSeries} />
-      </Card>
-
-      <Card title="Sueño vs. 7 horas">
-        <p className="mb-3 text-xs text-stone-500">
-          Menos de 6 h varios días sube el hambre y la presión. La zona verde es ≥7 h.
-        </p>
-        <SleepChart data={data.sleepSeries} />
-      </Card>
-
-      <Card title="FC en reposo y HRV">
-        <p className="mb-3 text-xs text-stone-500">
-          FC reposo a la baja y HRV al alza = mejor recuperación. El atajo de Salud las manda juntas.
-        </p>
-        <HeartChart data={data.heartSeries} />
-      </Card>
-
-      <Card title="Sesiones por semana">
-        <p className="mb-3 text-xs text-stone-500">Meta 3/3. Lun / Mié / Vie gym; el resto caminata o descanso.</p>
-        <SessionsChart data={data.weeklySessions} />
-      </Card>
-
-      <p className="text-center text-[11px] text-stone-600">
+      <p className="text-center text-xs text-stone-600">
         Registro personal, no consejo médico. Fotos de comida = estimación aproximada.
         {data.storage === "json" ? " Datos locales (archivo)." : " Postgres conectado."}
       </p>
+
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      <p className="text-sm text-stone-500">
+        Día {data.dayNumber} de {PLAN.weeks * 7}, semana {Math.min(12, Math.ceil(data.dayNumber / 7))}
+      </p>
+
+      <WeightHero
+        currentLb={data.progress.currentLb}
+        startLb={data.progress.startLb}
+        goalLb={data.progress.goalLb}
+        lostLb={data.progress.lostLb}
+        remainingLb={data.progress.remainingLb}
+      />
+
+      <section>
+        <h2 className="wide text-lg font-bold">Lectura de hoy</h2>
+        <dl className="mt-1 text-[15px]">
+          <TicketRow
+            label="Presión"
+            value={
+              data.latestBp
+                ? `${data.latestBp.systolic}/${data.latestBp.diastolic}${data.latestBp.date !== data.today ? ` (${data.latestBp.date.slice(8)}/${data.latestBp.date.slice(5, 7)})` : ""}`
+                : "sin medir"
+            }
+            warn={data.latestBp != null && data.latestBp.flag !== "ok"}
+          />
+          <TicketRow
+            label="Sueño"
+            value={log.sleepHours != null ? `${f1(log.sleepHours)} h${log.bedtime ? `, te acostaste ${log.bedtime}` : ""}` : "—"}
+          />
+          <TicketRow label="Pasos" value={f0(log.steps)} />
+          <TicketRow label="Calorías activas" value={log.activeCalories != null ? `${f0(log.activeCalories)} kcal` : "—"} />
+          <TicketRow label="Pulso en reposo" value={log.restingHr != null ? `${log.restingHr} lpm` : "—"} />
+          <TicketRow label="Variabilidad (HRV)" value={log.hrvMs != null ? `${log.hrvMs} ms` : "—"} />
+        </dl>
+        <Link href="/salud" className="mt-2 inline-block text-sm font-semibold underline underline-offset-4">
+          Ver todos tus datos de Salud
+        </Link>
+      </section>
+      {data.latestBp?.flag === "crisis" ? (
+        <div className="rounded-3xl border border-rose-400/40 bg-rose-500/15 p-4">
+          <p className="font-semibold text-rose-100">Consulta a tu médico</p>
+          <p className="mt-1 text-sm text-rose-100/80">
+            Lectura {data.latestBp.systolic}/{data.latestBp.diastolic} (≥180/120). Esto no es un diagnóstico; busca
+            atención ahora.
+          </p>
+        </div>
+      ) : data.latestBp?.flag === "high" ? (
+        <div className="rounded-3xl border border-amber-400/30 bg-amber-400/10 p-4 text-sm text-amber-100">
+          Presión {data.latestBp.systolic}/{data.latestBp.diastolic} (≥140/90). Toma tu medicación y coméntalo en la
+          consulta.
+        </div>
+      ) : null}
+
+      <HoyTocaCard
+        plan={data.hoyToca}
+        protein={data.nutrition.proteinG}
+        proteinTarget={data.sportFocus.proteinTargetG}
+        proteinLeft={data.proteinRemaining}
+        kcal={data.nutrition.calories}
+        calorieTarget={data.sportFocus.calorieTarget}
+        kcalLeft={data.kcalRemaining}
+        plannedKcal={data.plannedTotals.calories}
+        suggestions={data.suggestions}
+        chosenStyle={data.chosenStyle}
+        planLabel={data.generatedPlans.find((p) => p.id === data.chosenStyle)?.label}
+      />
+
+      <TodayWorkouts
+        date={data.today}
+        workouts={data.todayWorkouts ?? []}
+        weekDone={data.workoutsWeek.done}
+        weekTarget={data.workoutsWeek.target}
+        onChanged={() => void load().catch(() => undefined)}
+      />
+
+      <Card title="Hoy vs. metas">
+        <p className="text-xs text-stone-500">
+          Planificado ~{Math.round(data.plannedTotals.calories)} kcal · comido (foto) {Math.round(data.nutrition.calories)}{" "}
+          kcal · meta {data.sportFocus.calorieTarget}.
+        </p>
+        <Meter label="Calorías (foto)" value={data.nutrition.calories} target={data.sportFocus.calorieTarget} unit="kcal" />
+        <Meter label="Proteína (foto)" value={data.nutrition.proteinG} target={data.sportFocus.proteinTargetG} unit="g" />
+        <Meter
+          label="Sodio"
+          value={data.nutrition.sodiumMg}
+          target={PLAN.sodiumTargetMg}
+          unit="mg"
+          invert
+          warnAt={PLAN.sodiumUpperMg}
+        />
+        {data.nutrition.usedManual ? (
+          <p className="text-xs text-stone-500">Estás usando calorías/proteína manuales del registro.</p>
+        ) : null}
+        {!data.weekHasWaist ? (
+          <p className="text-xs text-amber-200/80">Cintura: anótala una vez esta semana (pulgadas).</p>
+        ) : null}
+        <div className="flex gap-2 pt-1">
+          <Link
+            href="/menu"
+            className="flex h-9 flex-1 items-center justify-center rounded-xl bg-amber-400 text-sm font-semibold text-stone-950"
+          >
+            Qué comer
+          </Link>
+          <Link
+            href="/comida"
+            className="flex h-9 flex-1 items-center justify-center rounded-xl border border-white/10 bg-white/8 text-sm font-semibold text-stone-100"
+          >
+            Foto
+          </Link>
+        </div>
+        {data.meals.length ? (
+          <ul className="space-y-2 pt-2">
+            {data.meals.map((m) => (
+              <li key={m.id} className="flex items-center gap-3 rounded-2xl bg-black/20 p-2">
+                {m.photoThumb ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={m.photoThumb} alt="" className="h-12 w-12 rounded-xl object-cover" />
+                ) : (
+                  <div className="h-12 w-12 rounded-xl bg-white/5" />
+                )}
+                <div className="min-w-0">
+                  <p className="capitalize text-sm">{m.mealType}</p>
+                  <p className="text-xs text-stone-400">
+                    {m.calories} kcal · {Math.round(m.proteinG)} g prot
+                  </p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-sm text-stone-500">Todavía no hay comidas hoy. Una foto reemplaza a MyFitnessPal.</p>
+        )}
+      </Card>
+
+      <CheckIn
+        key={data.today}
+        date={data.today}
+        mood={data.checkin.mood}
+        stress={data.checkin.stress}
+        hunger={data.checkin.hunger}
+        onSaved={(next) =>
+          setData((prev) =>
+            prev
+              ? {
+                  ...prev,
+                  checkin: { ...next, complete: next.mood != null && next.stress != null && next.hunger != null },
+                }
+              : prev,
+          )
+        }
+      />
+
+      <p className="text-center text-xs text-stone-600">
+        Registro personal, no consejo médico. Fotos de comida = estimación aproximada.
+        {data.storage === "json" ? " Datos locales (archivo)." : " Postgres conectado."}
+      </p>
+
     </div>
   );
 }
@@ -483,7 +538,7 @@ function TodayWorkouts({
     <section className="rounded-3xl border border-white/8 bg-white/4 p-4">
       <div className="flex items-end justify-between gap-2">
         <div>
-          <p className="text-[11px] uppercase tracking-wide text-stone-500">Entrenamiento de hoy</p>
+          <p className="text-xs text-stone-500">Entrenamiento de hoy</p>
           <h2 className="font-serif text-2xl">{workouts.length ? `${workouts.length} sesión${workouts.length === 1 ? "" : "es"}` : "Sin sesión aún"}</h2>
         </div>
         <p className="text-sm text-stone-400">
@@ -598,7 +653,7 @@ function HoyTocaCard({
   const emoji = plan.kind === "gym" ? "🏋️" : plan.kind === "walk" ? "🚶" : "🌙";
   return (
     <section className="rounded-3xl border border-white/10 bg-gradient-to-br from-amber-400/16 to-white/4 p-4">
-      <p className="text-[11px] font-semibold uppercase tracking-wide text-amber-300/90">Hoy toca</p>
+      <p className="text-xs font-semibold text-amber-300/90">Hoy toca</p>
       <h2 className="font-serif mt-1 text-2xl">
         {emoji} {plan.title}
       </h2>
@@ -608,14 +663,14 @@ function HoyTocaCard({
       </p>
       <div className="mt-4 grid grid-cols-2 gap-3">
         <div className="rounded-2xl bg-black/25 p-3">
-          <p className="text-[11px] uppercase tracking-wide text-stone-500">Proteína</p>
+          <p className="text-xs text-stone-500">Proteína</p>
           <p className="font-serif text-xl">{Math.round(protein)} / {proteinTarget} g</p>
           <p className="text-xs text-stone-400">
             {proteinLeft > 0 ? `Faltan ${Math.round(proteinLeft)} g` : "Meta cubierta"}
           </p>
         </div>
         <div className="rounded-2xl bg-black/25 p-3">
-          <p className="text-[11px] uppercase tracking-wide text-stone-500">kcal</p>
+          <p className="text-xs text-stone-500">kcal</p>
           <p className="font-serif text-xl">{Math.round(kcal)} / {calorieTarget}</p>
           <p className="text-xs text-stone-400">
             Plan ~{Math.round(plannedKcal)} ·{" "}
@@ -631,7 +686,7 @@ function HoyTocaCard({
       ) : null}
       {suggestions.length ? (
         <div className="mt-4 rounded-2xl bg-black/20 p-3">
-          <p className="text-[11px] uppercase tracking-wide text-amber-200/80">Sugerencia de comida</p>
+          <p className="text-xs text-amber-200/80">Sugerencia de comida</p>
           <ul className="mt-2 space-y-1.5 text-sm">
             {suggestions.map((s) => (
               <li key={s.group}>
@@ -662,7 +717,7 @@ function ProgressCard({ progress }: { progress: WeightProgress }) {
     <section className="rounded-3xl border border-white/8 bg-white/4 p-4">
       <div className="mb-2 flex items-end justify-between">
         <div>
-          <p className="text-[11px] uppercase tracking-wide text-stone-500">Camino a 250 lb</p>
+          <p className="text-xs text-stone-500">Camino a 250 lb</p>
           <p className="font-serif text-2xl">{current} lb</p>
         </div>
         <p className="text-sm text-stone-400">
@@ -704,7 +759,7 @@ function Stat({
 }) {
   return (
     <div className={`rounded-3xl border p-4 ${warn ? "border-rose-400/40 bg-rose-500/10" : "border-white/8 bg-white/4"}`}>
-      <p className="text-[11px] uppercase tracking-wide text-stone-500">{label}</p>
+      <p className="text-xs text-stone-500">{label}</p>
       <p className="font-serif mt-1 text-2xl">{value}</p>
       <p className="mt-1 text-xs text-stone-500">{hint}</p>
     </div>

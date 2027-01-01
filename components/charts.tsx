@@ -48,14 +48,14 @@ type WeekPoint = {
 };
 
 const tooltipStyle = {
-  background: "#221c16",
-  border: "1px solid rgba(255,255,255,0.1)",
+  background: "#fbfcf9",
+  border: "1px solid rgba(30,42,36,0.15)",
   borderRadius: 12,
   fontSize: 12,
 };
 
-const axisTick = { fill: "#a89a8a", fontSize: 10 };
-const legendStyle = { fontSize: 11, color: "#cbbba8" };
+const axisTick = { fill: "#56655c", fontSize: 10 };
+const legendStyle = { fontSize: 11, color: "#46554c" };
 
 export function WeightChart({ data }: { data: WeightPoint[] }) {
   if (!data.some((d) => d.weight != null)) {
@@ -65,15 +65,15 @@ export function WeightChart({ data }: { data: WeightPoint[] }) {
     <div className="h-56 w-full">
       <ResponsiveContainer>
         <LineChart data={data} margin={{ top: 8, right: 8, left: -18, bottom: 0 }}>
-          <CartesianGrid stroke="rgba(255,255,255,0.06)" vertical={false} />
+          <CartesianGrid stroke="rgba(30,42,36,0.1)" vertical={false} />
           <XAxis dataKey="date" tick={axisTick} tickFormatter={shortDate} minTickGap={24} />
           <YAxis domain={["auto", "auto"]} tick={axisTick} />
           <Tooltip contentStyle={tooltipStyle} labelFormatter={(l) => String(l)} />
           <Legend wrapperStyle={legendStyle} />
-          <Line type="monotone" dataKey="weight" name="Peso" stroke="#e4a35a" strokeWidth={2.4} dot={{ r: 3 }} connectNulls />
-          <Line type="monotone" dataKey="goal" name="Meta 250" stroke="#f6eee4" strokeDasharray="4 4" dot={false} />
-          <Line type="monotone" dataKey="pace1" name="1 lb/sem" stroke="#6fbf8a" strokeDasharray="3 3" dot={false} />
-          <Line type="monotone" dataKey="pace15" name="1.5 lb/sem" stroke="#3f8f6b" strokeDasharray="2 6" dot={false} />
+          <Line type="monotone" dataKey="weight" name="Peso" stroke="#b08a3e" strokeWidth={2.4} dot={{ r: 3 }} connectNulls />
+          <Line type="monotone" dataKey="goal" name="Meta 250" stroke="#1e2a24" strokeDasharray="4 4" dot={false} />
+          <Line type="monotone" dataKey="pace1" name="1 lb/sem" stroke="#2e8b57" strokeDasharray="3 3" dot={false} />
+          <Line type="monotone" dataKey="pace15" name="1.5 lb/sem" stroke="#145c39" strokeDasharray="2 6" dot={false} />
         </LineChart>
       </ResponsiveContainer>
     </div>
@@ -88,21 +88,21 @@ export function BpChart({ data }: { data: BpPoint[] }) {
     <div className="h-56 w-full">
       <ResponsiveContainer>
         <LineChart data={data} margin={{ top: 8, right: 8, left: -18, bottom: 0 }}>
-          <CartesianGrid stroke="rgba(255,255,255,0.06)" vertical={false} />
+          <CartesianGrid stroke="rgba(30,42,36,0.1)" vertical={false} />
           <XAxis dataKey="date" tick={axisTick} tickFormatter={shortDate} minTickGap={24} />
           <YAxis domain={[70, 190]} tick={axisTick} />
           <Tooltip contentStyle={tooltipStyle} />
           <Legend wrapperStyle={legendStyle} />
-          <ReferenceArea y1={80} y2={90} fill="#e4a35a" fillOpacity={0.12} />
-          <ReferenceArea y1={130} y2={140} fill="#e4a35a" fillOpacity={0.12} />
-          <ReferenceArea y1={90} y2={120} fill="#d45b4a" fillOpacity={0.1} />
-          <ReferenceArea y1={140} y2={180} fill="#d45b4a" fillOpacity={0.1} />
-          <ReferenceLine y={130} stroke="#e4a35a" strokeDasharray="4 4" label={{ value: "130", fill: "#e4a35a", fontSize: 10 }} />
-          <ReferenceLine y={80} stroke="#e4a35a" strokeDasharray="2 4" label={{ value: "80", fill: "#e4a35a", fontSize: 10 }} />
-          <ReferenceLine y={140} stroke="#d45b4a" strokeDasharray="4 4" />
-          <ReferenceLine y={90} stroke="#d45b4a" strokeDasharray="2 4" />
-          <Line type="monotone" dataKey="systolic" name="Sistólica" stroke="#f0c48a" strokeWidth={2.2} dot={{ r: 3 }} />
-          <Line type="monotone" dataKey="diastolic" name="Diastólica" stroke="#8ec9b0" strokeWidth={2.2} dot={{ r: 3 }} />
+          <ReferenceArea y1={80} y2={90} fill="#b08a3e" fillOpacity={0.12} />
+          <ReferenceArea y1={130} y2={140} fill="#b08a3e" fillOpacity={0.12} />
+          <ReferenceArea y1={90} y2={120} fill="#c8281e" fillOpacity={0.1} />
+          <ReferenceArea y1={140} y2={180} fill="#c8281e" fillOpacity={0.1} />
+          <ReferenceLine y={130} stroke="#b08a3e" strokeDasharray="4 4" label={{ value: "130", fill: "#b08a3e", fontSize: 10 }} />
+          <ReferenceLine y={80} stroke="#b08a3e" strokeDasharray="2 4" label={{ value: "80", fill: "#b08a3e", fontSize: 10 }} />
+          <ReferenceLine y={140} stroke="#c8281e" strokeDasharray="4 4" />
+          <ReferenceLine y={90} stroke="#c8281e" strokeDasharray="2 4" />
+          <Line type="monotone" dataKey="systolic" name="Sistólica" stroke="#b08a3e" strokeWidth={2.2} dot={{ r: 3 }} />
+          <Line type="monotone" dataKey="diastolic" name="Diastólica" stroke="#2e8b57" strokeWidth={2.2} dot={{ r: 3 }} />
         </LineChart>
       </ResponsiveContainer>
     </div>
@@ -118,14 +118,14 @@ export function SleepChart({ data }: { data: SleepPoint[] }) {
     <div className="h-52 w-full">
       <ResponsiveContainer>
         <LineChart data={data} margin={{ top: 8, right: 8, left: -18, bottom: 0 }}>
-          <CartesianGrid stroke="rgba(255,255,255,0.06)" vertical={false} />
+          <CartesianGrid stroke="rgba(30,42,36,0.1)" vertical={false} />
           <XAxis dataKey="date" tick={axisTick} tickFormatter={shortDate} minTickGap={24} />
           <YAxis domain={[0, 12]} tick={axisTick} />
           <Tooltip contentStyle={tooltipStyle} />
           <Legend wrapperStyle={legendStyle} />
-          <ReferenceArea y1={target} y2={12} fill="#6fbf8a" fillOpacity={0.08} />
-          <ReferenceLine y={target} stroke="#6fbf8a" strokeDasharray="4 4" label={{ value: `${target} h`, fill: "#6fbf8a", fontSize: 10 }} />
-          <Line type="monotone" dataKey="sleep" name="Sueño" stroke="#8ab4f8" strokeWidth={2.2} dot={{ r: 3 }} connectNulls />
+          <ReferenceArea y1={target} y2={12} fill="#2e8b57" fillOpacity={0.08} />
+          <ReferenceLine y={target} stroke="#2e8b57" strokeDasharray="4 4" label={{ value: `${target} h`, fill: "#2e8b57", fontSize: 10 }} />
+          <Line type="monotone" dataKey="sleep" name="Sueño" stroke="#2f5d8a" strokeWidth={2.2} dot={{ r: 3 }} connectNulls />
         </LineChart>
       </ResponsiveContainer>
     </div>
@@ -140,7 +140,7 @@ export function HeartChart({ data }: { data: HeartPoint[] }) {
     <div className="h-52 w-full">
       <ResponsiveContainer>
         <LineChart data={data} margin={{ top: 8, right: 8, left: -18, bottom: 0 }}>
-          <CartesianGrid stroke="rgba(255,255,255,0.06)" vertical={false} />
+          <CartesianGrid stroke="rgba(30,42,36,0.1)" vertical={false} />
           <XAxis dataKey="date" tick={axisTick} tickFormatter={shortDate} minTickGap={24} />
           <YAxis yAxisId="hr" domain={[40, 100]} tick={axisTick} />
           <YAxis yAxisId="hrv" orientation="right" domain={[0, 120]} tick={axisTick} width={32} />
@@ -151,7 +151,7 @@ export function HeartChart({ data }: { data: HeartPoint[] }) {
             type="monotone"
             dataKey="restingHr"
             name="FC reposo"
-            stroke="#f0a070"
+            stroke="#c8281e"
             strokeWidth={2.2}
             dot={{ r: 3 }}
             connectNulls
@@ -161,7 +161,7 @@ export function HeartChart({ data }: { data: HeartPoint[] }) {
             type="monotone"
             dataKey="hrvMs"
             name="HRV ms"
-            stroke="#9b8cff"
+            stroke="#5a4fa0"
             strokeWidth={2.2}
             dot={{ r: 3 }}
             connectNulls
@@ -181,12 +181,12 @@ export function SessionsChart({ data }: { data: WeekPoint[] }) {
     <div className="h-48 w-full">
       <ResponsiveContainer>
         <BarChart data={data} margin={{ top: 8, right: 8, left: -18, bottom: 0 }}>
-          <CartesianGrid stroke="rgba(255,255,255,0.06)" vertical={false} />
+          <CartesianGrid stroke="rgba(30,42,36,0.1)" vertical={false} />
           <XAxis dataKey="label" tick={axisTick} />
           <YAxis allowDecimals={false} domain={[0, Math.max(target + 1, 4)]} tick={axisTick} />
           <Tooltip contentStyle={tooltipStyle} />
-          <ReferenceLine y={target} stroke="#e4a35a" strokeDasharray="4 4" />
-          <Bar dataKey="sessions" name="Sesiones" fill="#e4a35a" radius={[8, 8, 0, 0]} />
+          <ReferenceLine y={target} stroke="#b08a3e" strokeDasharray="4 4" />
+          <Bar dataKey="sessions" name="Sesiones" fill="#b08a3e" radius={[8, 8, 0, 0]} />
         </BarChart>
       </ResponsiveContainer>
     </div>

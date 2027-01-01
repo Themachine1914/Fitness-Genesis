@@ -7,8 +7,8 @@ export default function manifest(): MetadataRoute.Manifest {
     description: "Registro de peso, presión y comidas para el plan de 12 semanas.",
     start_url: "/",
     display: "standalone",
-    background_color: "#14100c",
-    theme_color: "#14100c",
+    background_color: "#d8e8df",
+    theme_color: "#d8e8df",
     icons: [
       {
         src: "/icon-192.png",
