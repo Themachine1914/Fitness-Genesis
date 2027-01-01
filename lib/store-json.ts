@@ -258,6 +258,26 @@ export const jsonStore: HealthStore = {
       await save(data);
     });
   },
+  async getScannedFood(barcode) {
+    const data = await load();
+    const f = data.scannedFoods?.[barcode];
+    return f ? { ...f } : undefined;
+  },
+  async listScannedFoods(limit) {
+    const data = await load();
+    return Object.values(data.scannedFoods ?? {})
+      .sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt)))
+      .slice(0, limit);
+  },
+  async putScannedFood(food) {
+    return enqueue(async () => {
+      const data = await load();
+      const body = { ...food, updatedAt: new Date().toISOString() };
+      data.scannedFoods = { ...(data.scannedFoods ?? {}), [food.barcode]: body };
+      await save(data);
+      return body;
+    });
+  },
   async getDoc(key) {
     const data = await load();
     const doc = data.docs?.[key];

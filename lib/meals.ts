@@ -201,3 +201,13 @@ export function totalsFromItems(items: FoodItem[]) {
     sodiumMg: round0(t.sodiumMg),
   };
 }
+
+/** Fiber and sugar of a set of items; null when no item has the number. */
+export function fiberSugar(items: FoodItem[]) {
+  const withFiber = items.filter((i) => i.fiberG != null);
+  const withSugar = items.filter((i) => i.sugarG != null);
+  return {
+    fiberG: withFiber.length ? round1(withFiber.reduce((s, i) => s + (i.fiberG ?? 0), 0)) : null,
+    sugarG: withSugar.length ? round1(withSugar.reduce((s, i) => s + (i.sugarG ?? 0), 0)) : null,
+  };
+}

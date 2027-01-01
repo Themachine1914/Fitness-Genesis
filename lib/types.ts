@@ -1,6 +1,7 @@
 import type { MealSplitPct, MealType, SplitScenarioId } from "./plan";
 import type { SportId } from "./sports";
 import type { HealthImportRecord, HealthSample } from "./health-import";
+import type { ScannedFood } from "./barcode";
 
 export type PlanDocKey = "profile" | "routine";
 
@@ -97,6 +98,8 @@ export type FoodItem = {
   carbsG: number;
   fatG: number;
   sodiumMg: number;
+  fiberG?: number;
+  sugarG?: number;
   /** Home measure the AI used (cucharón, pieza, taza…), when it applies. */
   measure?: string;
   /** How many of that measure the AI saw in the photo. */
@@ -169,6 +172,7 @@ export type StoreData = {
   healthSamples?: HealthSample[];
   healthImports?: (HealthImportRecord & { receivedAt: string })[];
   docs?: Record<string, Record<string, unknown>>;
+  scannedFoods?: Record<string, ScannedFood>;
 };
 
 export type IngestWorkout = {
@@ -262,6 +266,9 @@ export type HealthStore = {
   upsertHealthSamples: (samples: HealthSample[]) => Promise<number>;
   listHealthSamples: (fromDay: string, toDay: string) => Promise<HealthSample[]>;
   recordHealthImport: (row: HealthImportRecord) => Promise<void>;
+  getScannedFood: (barcode: string) => Promise<ScannedFood | undefined>;
+  listScannedFoods: (limit: number) => Promise<ScannedFood[]>;
+  putScannedFood: (food: ScannedFood) => Promise<ScannedFood>;
   /** Plan documents (profile, routine) stored as JSON; `updatedAt` is added on read and write. */
   getDoc: (key: PlanDocKey) => Promise<Record<string, unknown> | undefined>;
   putDoc: (key: PlanDocKey, data: Record<string, unknown>) => Promise<Record<string, unknown>>;

@@ -15,6 +15,9 @@ import {
   withPortions,
 } from "@/lib/portions";
 import type { Meal, MealEstimate, PlannedMeal } from "@/lib/types";
+import { compressImage } from "@/lib/image";
+import { fiberSugar } from "@/lib/meals";
+import { BarcodeFlow } from "./barcode-flow";
 import { Button } from "./ui/button";
 import { Label } from "./ui/label";
 import { Textarea } from "./ui/textarea";
@@ -242,6 +245,8 @@ export function MealFlow() {
         />
       </label>
 
+      <BarcodeFlow mealType={mealType} date={date} onSaved={(meal) => setMeals((list) => [...list, meal])} />
+
       {preview ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={preview} alt="Comida" className="h-44 w-full rounded-3xl object-cover" />
@@ -320,8 +325,12 @@ export function MealFlow() {
             </p>
           ) : null}
           <p className={`text-sm ${shown.sodiumMg >= PLAN.sodiumTargetMg ? "text-amber-200" : "text-stone-400"}`}>
-            C {Math.round(shown.carbsG)}, G {Math.round(shown.fatG)}, Na {Math.round(shown.sodiumMg)} mg
-            {shown.sodiumMg >= PLAN.sodiumTargetMg ? ", sodio alto (HTN)" : ""}
+            Carbohidratos {Math.round(shown.carbsG)} g, grasa {Math.round(shown.fatG)} g, sodio {Math.round(shown.sodiumMg)} mg
+            {(() => {
+              const fs = fiberSugar(shown.items);
+              return `${fs.fiberG != null ? `, fibra ${Math.round(fs.fiberG)} g` : ""}${fs.sugarG != null ? `, azúcar ${Math.round(fs.sugarG)} g` : ""}`;
+            })()}
+            {shown.sodiumMg >= PLAN.sodiumTargetMg ? ". Sodio alto para tu presión." : ""}
           </p>
           {!refined && estimate?.items.some((it) => isHomeMeasure(it.measure)) ? (
             <div className="space-y-3 rounded-2xl bg-black/25 p-3">
@@ -426,19 +435,4 @@ export function MealFlow() {
       </section>
     </div>
   );
-}
-
-async function compressImage(file: File): Promise<string> {
-  const bitmap = await createImageBitmap(file);
-  const max = 1024;
-  const scale = Math.min(1, max / Math.max(bitmap.width, bitmap.height));
-  const w = Math.round(bitmap.width * scale);
-  const h = Math.round(bitmap.height * scale);
-  const canvas = document.createElement("canvas");
-  canvas.width = w;
-  canvas.height = h;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) throw new Error("canvas");
-  ctx.drawImage(bitmap, 0, 0, w, h);
-  return canvas.toDataURL("image/jpeg", 0.72);
 }

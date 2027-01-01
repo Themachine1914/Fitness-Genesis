@@ -17,6 +17,9 @@
   - "Hoy toca" (`hoyToca(date, routine)`) usa la rutina guardada; sin rutina guardada sigue con lun/mié/vie de `PLAN.gymDays`. Ojo: la merienda extra de días de gym en el menú sigue usando `PLAN.gymDays`.
   - `lib/food-targets.ts`: metas sugeridas = reposo (Mifflin, peso, estatura, edad) + energía activa promedio de Salud (14 días, sin hoy) + 10 % digestión − 625 kcal (1¼ lb/sem), nunca bajo reposo; proteína ¾ g por lb de meta. Solo se aplican cuando él toca "Usar estas metas" (PUT `/api/settings`).
 
+- Código de barras (Comida, `components/barcode-flow.tsx`): lee EAN/UPC con `@zxing/browser` (cámara en vivo, foto del código o números escritos). `/api/foods/barcode` busca primero en `scanned_foods` (migración 010) y después en Open Food Facts (se guarda). Si no aparece, `/api/foods/label` manda la foto de la tabla de nutrición a la IA (`lib/label-ai.ts`). `lib/barcode.ts` valida el dígito de control, convierte OFF (sodio y sal vienen en gramos, kJ ÷ 4.184) y arma el ítem por porciones o gramos. Cada escaneo se anota como su propia comida.
+- Fibra y azúcar: opcionales en `FoodItem` (`fiberG`, `sugarG`); la foto y las etiquetas los llenan cuando pueden; `fiberSugar(items)` los suma.
+
 ## Diseño "Báscula" (escogido por Genesis el 1 ene 2027)
 - Esmalte menta `--enamel #D8E8DF`, dial `--dial #FBFCF9`, tinta `--ink #1E2A24`, aguja roja `--needle #C8281E` (solo alertas y la meta), latón `--brass #B08A3E` (lo que falta). Letra Archivo con eje de ancho; títulos y números en ancho 118–125 (`.font-serif`, `.wide`).
 - `app/globals.css` remapea la paleta de Tailwind (stone, amber, rose, emerald, white, black) para que las clases viejas, escritas para fondo oscuro, se lean bien en claro. Para pantallas nuevas usa las variables CSS, no más clases amber/stone.

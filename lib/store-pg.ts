@@ -1,5 +1,6 @@
 import postgres from "postgres";
 import { isoDay, isoStamp } from "./dates";
+import { sanitizeScannedFood, type ScannedFood } from "./barcode";
 import { isSplitScenario, sanitizeSplit } from "./day-plans";
 import { dedupeSamples, type HealthSample } from "./health-import";
 import { normalizeWorkout, workoutKey } from "./merge";
@@ -574,6 +575,38 @@ export const pgStore: HealthStore = {
       insert into health_imports (origin, samples, workouts, days, warnings)
       values (${row.origin}, ${row.samples}, ${row.workouts}, ${row.days}::text[], ${row.warnings.slice(0, 50)}::text[])
     `;
+  },
+  async getScannedFood(barcode) {
+    try {
+      const rows = await sql()`select data, updated_at from scanned_foods where barcode = ${barcode} limit 1`;
+      const row = rows[0];
+      if (!row) return undefined;
+      return sanitizeScannedFood({ ...(jsonObject(row.data) ?? {}), updatedAt: isoStamp(row.updated_at) }) ?? undefined;
+    } catch (err) {
+      if (isMissingRelation(err)) return undefined;
+      throw err;
+    }
+  },
+  async listScannedFoods(limit) {
+    try {
+      const rows = await sql()`select data, updated_at from scanned_foods order by updated_at desc limit ${limit}`;
+      return rows
+        .map((row) => sanitizeScannedFood({ ...(jsonObject(row.data) ?? {}), updatedAt: isoStamp(row.updated_at) }))
+        .filter((f): f is ScannedFood => Boolean(f));
+    } catch (err) {
+      if (isMissingRelation(err)) return [];
+      throw err;
+    }
+  },
+  async putScannedFood(food) {
+    const updatedAt = new Date().toISOString();
+    const body = { ...food, updatedAt };
+    await sql()`
+      insert into scanned_foods (barcode, data, updated_at)
+      values (${food.barcode}, ${JSON.stringify(body)}::jsonb, ${updatedAt})
+      on conflict (barcode) do update set data = excluded.data, updated_at = excluded.updated_at
+    `;
+    return body;
   },
   async getDoc(key) {
     try {

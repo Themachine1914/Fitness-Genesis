@@ -13,6 +13,8 @@ const itemSchema = z.object({
   carbs_g: z.number(),
   fat_g: z.number(),
   sodium_mg: z.number().describe("Sodio en mg; salsas, cubitos y quesos suben mucho"),
+  fiber_g: z.number().nullable().optional().describe("Fibra en g de esa porción; null si no puedes estimarla"),
+  sugar_g: z.number().nullable().optional().describe("Azúcar en g de esa porción (jugos, maduro, refrescos suben); null si no puedes estimarla"),
   measure: z
     .enum(HOME_MEASURES)
     .nullable()
@@ -121,6 +123,8 @@ export function itemsFromGateway(
     carbsG: item.carbs_g,
     fatG: item.fat_g,
     sodiumMg: item.sodium_mg,
+    fiberG: item.fiber_g ?? undefined,
+    sugarG: item.sugar_g ?? undefined,
     measure: item.measure ?? undefined,
     measureCount: item.measure_count != null && item.measure_count > 0 ? item.measure_count : undefined,
   }));

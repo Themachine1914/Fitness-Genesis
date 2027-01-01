@@ -116,6 +116,8 @@ export function withPortions(
       carbsG: round1(item.carbsG * factor),
       fatG: round1(item.fatG * factor),
       sodiumMg: round0(item.sodiumMg * factor),
+      fiberG: item.fiberG == null ? undefined : round1(item.fiberG * factor),
+      sugarG: item.sugarG == null ? undefined : round1(item.sugarG * factor),
     };
   });
   const sum = (k: "calories" | "proteinG" | "carbsG" | "fatG" | "sodiumMg") =>

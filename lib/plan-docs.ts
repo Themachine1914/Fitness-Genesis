@@ -67,7 +67,7 @@ export async function generateRoutine(opts: {
   try {
     const { output } = await generateText({
       model: visionModel(),
-      system: SYSTEM,
+      instructions: SYSTEM,
       prompt: routinePrompt(opts.profile, opts.metrics, opts.coachText),
       providerOptions: gatewayOptions(opts.coachText ? "rutina-coach" : "rutina"),
       output: Output.object({ schema: routineModelSchema }),
