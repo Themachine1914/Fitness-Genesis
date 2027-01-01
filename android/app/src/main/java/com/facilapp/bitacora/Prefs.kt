@@ -1,0 +1,28 @@
+package com.facilapp.bitacora
+
+import android.content.Context
+
+/** Lo poco que la app guarda, en el almacenamiento privado de la app. */
+class Prefs(context: Context) {
+    private val p = context.getSharedPreferences("bitacora", Context.MODE_PRIVATE)
+
+    var token: String?
+        get() = p.getString("token", null)
+        set(v) = p.edit().putString("token", v).apply()
+
+    var name: String?
+        get() = p.getString("name", null)
+        set(v) = p.edit().putString("name", v).apply()
+
+    /** Última vez que un envío salió bien (milisegundos). 0 = nunca. */
+    var lastOkAt: Long
+        get() = p.getLong("lastOkAt", 0L)
+        set(v) = p.edit().putLong("lastOkAt", v).apply()
+
+    /** Resumen corto del último intento, bueno o malo, para mostrarlo en pantalla. */
+    var lastResult: String?
+        get() = p.getString("lastResult", null)
+        set(v) = p.edit().putString("lastResult", v).apply()
+
+    fun clear() = p.edit().clear().apply()
+}

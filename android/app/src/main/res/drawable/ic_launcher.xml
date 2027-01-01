@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Esfera de báscula: fondo menta, arco y aguja de tinta. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#D8E8DF" android:pathData="M0,0h108v108h-108z" />
+    <path android:strokeColor="#1F2A24" android:strokeWidth="5" android:strokeLineCap="round"
+        android:pathData="M28,66 A26,26 0 0,1 80,66" />
+    <path android:strokeColor="#B08A3E" android:strokeWidth="4" android:strokeLineCap="round"
+        android:pathData="M54,66 L70,46" />
+    <path android:fillColor="#1F2A24" android:pathData="M54,66m-5,0a5,5 0 1,0 10,0a5,5 0 1,0 -10,0" />
+</vector>

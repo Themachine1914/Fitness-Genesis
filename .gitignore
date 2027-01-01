@@ -46,3 +46,7 @@ next-env.d.ts
 
 # Copias que iCloud crea al sincronizar el Escritorio
 * 2.*
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
