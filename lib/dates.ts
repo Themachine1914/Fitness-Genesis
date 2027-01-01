@@ -70,3 +70,19 @@ export function eachDate(from: string, to: string): string[] {
   for (let d = from; d <= to; d = addDays(d, 1)) out.push(d);
   return out;
 }
+
+/**
+ * Postgres `date` columns come back from postgres.js as a `Date` at UTC midnight,
+ * not as text. `String(date).slice(0, 10)` turns that into "Mon Nov 30", so always
+ * normalize through here.
+ */
+export function isoDay(value: unknown): string {
+  if (value instanceof Date && !Number.isNaN(value.getTime())) return value.toISOString().slice(0, 10);
+  return String(value ?? "").slice(0, 10);
+}
+
+/** Same idea for `timestamptz` columns: always hand back an ISO string. */
+export function isoStamp(value: unknown): string {
+  if (value instanceof Date && !Number.isNaN(value.getTime())) return value.toISOString();
+  return value == null ? "" : String(value);
+}

@@ -10,8 +10,7 @@ export const PLAN = {
   goalWeightLb: 250,
   gymDays: [1, 3, 5] as const, // Mon / Wed / Fri
   gymWindow: "05:30–07:30",
-  calorieTarget: 2650,
-  proteinTargetG: 190,
+  // kcal / protein targets live in settings (FOOD_DEFAULTS as default) so the app and the coach use one number.
   sodiumTargetMg: 1500,
   sodiumUpperMg: 2300,
   sleepTargetHours: 7,

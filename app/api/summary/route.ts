@@ -140,8 +140,9 @@ export async function GET(req: Request) {
       endDate: PLAN.endDate,
       startWeightLb: PLAN.startWeightLb,
       goalWeightLb: PLAN.goalWeightLb,
-      calorieTarget: PLAN.calorieTarget,
-      proteinTargetG: PLAN.proteinTargetG,
+      // One target only: the one set in the app (settings / today's plan), same as the dashboard.
+      calorieTarget,
+      proteinTargetG,
       sodiumTargetMg: PLAN.sodiumTargetMg,
       sleepTargetHours: PLAN.sleepTargetHours,
       gymDays: PLAN.gymDays,

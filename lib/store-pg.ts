@@ -1,4 +1,5 @@
 import postgres from "postgres";
+import { isoDay, isoStamp } from "./dates";
 import { isSplitScenario, sanitizeSplit } from "./day-plans";
 import { normalizeWorkout, workoutKey } from "./merge";
 import { sanitizeAlcoholShopping, sanitizeBudgetRd } from "./products";
@@ -67,7 +68,7 @@ function isMissingColumn(err: unknown) {
 
 function fromLog(row: LogRow): DailyLog {
   return {
-    date: String(row.date).slice(0, 10),
+    date: isoDay(row.date),
     weightLb: n(row.weight_lb),
     waistIn: n(row.waist_in),
     bpSystolic: n(row.bp_systolic),
@@ -87,7 +88,7 @@ function fromLog(row: LogRow): DailyLog {
     hunger: n(row.hunger),
     notes: row.notes ?? undefined,
     source: row.source ?? undefined,
-    updatedAt: row.updated_at,
+    updatedAt: isoStamp(row.updated_at),
   };
 }
 
@@ -153,7 +154,7 @@ export const pgStore: HealthStore = {
     return rows.map((r) =>
       normalizeWorkout({
         id: r.id as string,
-        date: String(r.date).slice(0, 10),
+        date: isoDay(r.date),
         sport: (r.sport as Workout["sport"]) || "other",
         type: r.type as string,
         title: (r.title as string | null) ?? undefined,
@@ -264,7 +265,7 @@ export const pgStore: HealthStore = {
       (r) =>
         ({
           id: r.id,
-          date: String(r.date).slice(0, 10),
+          date: isoDay(r.date),
           mealType: r.meal_type,
           description: r.description,
           items: r.items,
@@ -276,7 +277,7 @@ export const pgStore: HealthStore = {
           answers: r.answers ?? {},
           photoThumb: r.photo_thumb ?? undefined,
           usedAi: Boolean(r.used_ai),
-          createdAt: r.created_at,
+          createdAt: isoStamp(r.created_at),
         }) as Meal,
     );
   },
@@ -309,7 +310,7 @@ export const pgStore: HealthStore = {
       (r) =>
         ({
           id: r.id,
-          date: String(r.date).slice(0, 10),
+          date: isoDay(r.date),
           mealType: r.meal_type,
           menuItemId: r.menu_item_id,
           name: r.name,
@@ -319,7 +320,7 @@ export const pgStore: HealthStore = {
           scale: n(r.scale as number | null),
           lowSodium: r.low_sodium == null ? undefined : Boolean(r.low_sodium),
           dayStyle: (r.day_style as string | null) ?? undefined,
-          createdAt: r.created_at,
+          createdAt: isoStamp(r.created_at),
         }) as PlannedMeal,
     );
     } catch (err) {
@@ -379,11 +380,11 @@ export const pgStore: HealthStore = {
       const row = rows[0];
       if (!row) return undefined;
       return {
-        date: String(row.date).slice(0, 10),
+        date: isoDay(row.date),
         calorieTarget: Number(row.calorie_target),
         chosenStyle: (row.chosen_style as string | null) ?? null,
         splitScenario: isSplitScenario(String(row.split_scenario ?? "")) ? (row.split_scenario as DayFood["splitScenario"]) : null,
-        updatedAt: String(row.updated_at),
+        updatedAt: isoStamp(row.updated_at),
       } satisfies DayFood;
     } catch (err) {
       if (isMissingRelation(err)) return undefined;
@@ -430,10 +431,10 @@ export const pgStore: HealthStore = {
         (r) =>
           ({
             productId: String(r.product_id),
-            rangeStart: String(r.range_start).slice(0, 10),
+            rangeStart: isoDay(r.range_start),
             weeks: Number(r.weeks) || 1,
             bought: Boolean(r.bought),
-            updatedAt: String(r.updated_at),
+            updatedAt: isoStamp(r.updated_at),
           }) satisfies ShoppingCheck,
       );
     } catch (err) {
@@ -527,7 +528,7 @@ export const pgStore: HealthStore = {
         : defaults.splitScenario,
       weeklyBudgetRd: sanitizeBudgetRd(row.weekly_budget_rd),
       alcoholShopping: sanitizeAlcoholShopping(row.alcohol_shopping),
-      updatedAt: String(row.updated_at),
+      updatedAt: isoStamp(row.updated_at),
     };
   },
   async updateSettings(patch) {
