@@ -7,9 +7,12 @@ import java.net.URL
 
 class ApiError(message: String, val status: Int = 0) : IOException(message)
 
+/** Lo que queda al entrar: el token del teléfono, el nombre y la sesión de la web (líneas Set-Cookie). */
+data class Connected(val token: String, val name: String, val webCookies: List<String>)
+
 /** Habla con la web de FacilFitness. Todo por HTTPS. */
 object Api {
-    private val base = BuildConfig.SERVER
+    val base: String = BuildConfig.SERVER
 
     private fun open(path: String, method: String): HttpURLConnection =
         (URL(base + path).openConnection() as HttpURLConnection).apply {
@@ -39,14 +42,14 @@ object Api {
      * Entra con usuario y contraseña, y pide un token nuevo para este teléfono.
      * La contraseña solo viaja en esta llamada; no se guarda.
      */
-    fun connect(user: String, password: String): Pair<String, String> {
+    fun connect(user: String, password: String): Connected {
         val login = open("/api/login", "POST")
         val (code, json) = send(login, JSONObject().put("user", user).put("password", password).toString())
         if (code !in 200..299) throw errorOf(json, code, "No se pudo entrar")
-        val cookie = login.headerFields.entries
-            .filter { it.key.equals("Set-Cookie", ignoreCase = true) }
+        val setCookies = login.headerFields.entries
+            .filter { it.key != null && it.key.equals("Set-Cookie", ignoreCase = true) }
             .flatMap { it.value }
-            .joinToString("; ") { it.substringBefore(';') }
+        val cookie = setCookies.joinToString("; ") { it.substringBefore(';') }
         if (cookie.isBlank()) throw ApiError("La web no devolvió la sesión")
 
         val me = open("/api/users", "GET").apply { setRequestProperty("Cookie", cookie) }
@@ -58,7 +61,7 @@ object Api {
         if (tCode !in 200..299) throw errorOf(tJson, tCode, "No se pudo crear el token")
         val token = tJson.optString("token")
         if (token.isBlank()) throw ApiError("La web no devolvió el token")
-        return token to name.ifBlank { user }
+        return Connected(token, name.ifBlank { user }, setCookies)
     }
 
     /** Manda un lote en el formato propio de la app: { samples, workouts }. */

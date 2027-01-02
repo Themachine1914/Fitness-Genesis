@@ -34,5 +34,10 @@ class Prefs(context: Context) {
         get() = p.getInt("lastSamples", 0)
         set(v) = p.edit().putInt("lastSamples", v).apply()
 
+    /** Dejó la guía para después; la app abre la web igual. */
+    var guideSkipped: Boolean
+        get() = p.getBoolean("guideSkipped", false)
+        set(v) = p.edit().putBoolean("guideSkipped", v).apply()
+
     fun clear() = p.edit().clear().apply()
 }

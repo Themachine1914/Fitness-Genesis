@@ -9,6 +9,7 @@ import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
 import android.view.View
+import android.webkit.CookieManager
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import androidx.activity.ComponentActivity
@@ -20,6 +21,12 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 class MainActivity : ComponentActivity() {
+    companion object {
+        /** Abierta desde la franja del reloj en la web: muestra el estado y vuelve atrás. */
+        const val EXTRA_STATUS = "status"
+    }
+
+    private val statusMode get() = intent.getBooleanExtra(EXTRA_STATUS, false)
     private lateinit var prefs: Prefs
     private lateinit var root: LinearLayout
 
@@ -33,13 +40,15 @@ class MainActivity : ComponentActivity() {
         val pad = Ui.dp(this, 24)
         root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(pad, Ui.dp(this@MainActivity, 48), pad, pad)
+            setPadding(pad, pad, pad, pad)
         }
-        setContentView(ScrollView(this).apply {
+        val scroll = ScrollView(this).apply {
             setBackgroundColor(Ui.MINT)
             isFillViewport = true
             addView(root)
-        })
+        }
+        setContentView(scroll)
+        fitSystemBars(scroll, extraTop = Ui.dp(this, 8))
     }
 
     override fun onResume() {
@@ -89,9 +98,13 @@ class MainActivity : ComponentActivity() {
             button.text = "Entrando…"
             lifecycleScope.launch {
                 val result = withContext(Dispatchers.IO) { runCatching { Api.connect(u, p) } }
-                result.onSuccess { (token, name) ->
-                    prefs.token = token
-                    prefs.name = name
+                result.onSuccess { done ->
+                    prefs.token = done.token
+                    prefs.name = done.name
+                    val cookies = CookieManager.getInstance()
+                    cookies.setAcceptCookie(true)
+                    done.webCookies.forEach { cookies.setCookie(Api.base, it) }
+                    cookies.flush()
                     prefs.lastOkAt = 0L
                     prefs.lastResult = null
                     Sync.schedule(this@MainActivity)
@@ -141,7 +154,12 @@ class MainActivity : ComponentActivity() {
                 missingBg = missingBg,
                 bgSupported = bgSupported,
             )
-            if (forceGuide || !c.all) renderGuide(box, c) else renderHome(box)
+            when {
+                forceGuide -> renderGuide(box, c)
+                statusMode -> renderHome(box)
+                c.all || prefs.guideSkipped -> openApp()
+                else -> renderGuide(box, c)
+            }
         }
     }
 
@@ -200,11 +218,14 @@ class MainActivity : ComponentActivity() {
         }, 12)
 
         if (c.all) {
-            put(Ui.key(this, "Ir a mi resumen").apply {
-                setOnClickListener { forceGuide = false; render() }
+            put(Ui.key(this, "Abrir FacilFitness").apply {
+                setOnClickListener { forceGuide = false; openApp() }
             }, 24)
-        } else if (current > 0) {
-            put(Ui.body(this, "Puedes volver a esta guía cuando quieras desde la pantalla principal.", Ui.MUTED, 13f), 20)
+        } else {
+            put(Ui.key(this, "Terminar después", primary = false).apply {
+                setOnClickListener { prefs.guideSkipped = true; forceGuide = false; openApp() }
+            }, 24)
+            put(Ui.body(this, "La guía la vuelves a abrir tocando \"Reloj\" arriba en la app.", Ui.MUTED, 13f), 10)
         }
     }
 
@@ -243,7 +264,7 @@ class MainActivity : ComponentActivity() {
                 now.text = "Enviar ahora"
             }
         }
-        put(Ui.body(this, "Lo que envías lo ves en la web de FacilFitness, entrando con tu mismo usuario.", Ui.MUTED, 14f), 20)
+        put(Ui.key(this, "Volver a la app").apply { setOnClickListener { openApp() } }, 20)
         put(Ui.key(this, "Ver la guía otra vez", primary = false).apply {
             setOnClickListener { forceGuide = true; render() }
         }, 24)
@@ -251,9 +272,17 @@ class MainActivity : ComponentActivity() {
             setOnClickListener {
                 Sync.cancel(this@MainActivity)
                 prefs.clear()
+                CookieManager.getInstance().removeAllCookies(null)
+                CookieManager.getInstance().flush()
                 render()
             }
         }, 12)
+    }
+
+    /** La web dentro de la app. Desde la franja del reloj, solo se vuelve atrás. */
+    private fun openApp() {
+        if (!statusMode) startActivity(Intent(this, WebActivity::class.java))
+        finish()
     }
 
     private fun firstName() = (prefs.name ?: "").trim().substringBefore(' ').ifBlank { "socio" }
