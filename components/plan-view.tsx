@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { VideoLink } from "@/components/exercise-video";
+import { Picture, VideoLink } from "@/components/exercise-video";
+import { exercisePhoto } from "@/lib/exercise-videos";
 import { Button, LinkButton } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -584,6 +585,12 @@ function DayEditor({ day, onEdit }: { day: RoutineDay; onEdit: (patch: Partial<R
           <ul className="space-y-3">
             {day.exercises.map((ex, i) => (
               <li key={i} className="well space-y-2 p-3">
+                {ex.name.trim() ? (
+                  <div className="flex flex-wrap items-center gap-x-4">
+                    <Picture photo={exercisePhoto(ex.name)} className="h-24 w-36" />
+                    <VideoLink name={ex.name} />
+                  </div>
+                ) : null}
                 <div className="grid grid-cols-[1fr_6.5rem] gap-2">
                   <Input aria-label="Ejercicio" value={ex.name} onChange={(e) => setEx(i, { name: e.target.value })} />
                   <Input aria-label="Series o minutos" value={ex.dose} placeholder="3 × 10" onChange={(e) => setEx(i, { dose: e.target.value })} />
@@ -605,7 +612,6 @@ function DayEditor({ day, onEdit }: { day: RoutineDay; onEdit: (patch: Partial<R
                     Quitar
                   </Button>
                 </div>
-                {ex.name.trim() ? <VideoLink name={ex.name} /> : null}
               </li>
             ))}
           </ul>

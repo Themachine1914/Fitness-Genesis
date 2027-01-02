@@ -85,7 +85,7 @@ export function VideoLink({ name }: { name: string }) {
 }
 
 /** Our photo of the exercise, or a plain tile while there is none: never a photo of something else. */
-function Picture({ photo, className }: { photo: string | null; className: string }) {
+export function Picture({ photo, className }: { photo: string | null; className: string }) {
   return photo ? (
     // eslint-disable-next-line @next/next/no-img-element
     <img src={photo} alt="" width={96} height={64} loading="lazy" className={`shrink-0 rounded-xl object-cover ${className}`} />
