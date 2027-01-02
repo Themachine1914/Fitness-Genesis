@@ -12,7 +12,8 @@ import { dayPlanSnapshot } from "@/lib/day-plan-state";
 import { committedNutrition, suggestForDay } from "@/lib/menu";
 import { sportDef } from "@/lib/sports";
 import { sanitizeRoutine } from "@/lib/routine";
-import { loadGoals } from "@/lib/plan-docs";
+import { sanitizeSwaps, withSwaps } from "@/lib/exercise-swaps";
+import { goalsFromProfile, loadProfile } from "@/lib/plan-docs";
 import { storageMode } from "@/lib/store";
 import {
   bpFlag,
@@ -34,7 +35,9 @@ export async function GET() {
   const store = who.store;
   const savedRoutineDoc = await store.getDoc("routine").catch(() => undefined);
   const savedRoutine = savedRoutineDoc ? sanitizeRoutine(savedRoutineDoc) : null;
-  const goals = await loadGoals(store, who.userId);
+  const profile = await loadProfile(store);
+  const goals = goalsFromProfile(who.userId, profile);
+  const swaps = sanitizeSwaps(await store.getDoc("swaps").catch(() => undefined), today);
   // Look back far enough for streaks and charts even before the plan's start date.
   const from = goals.startDate < today ? goals.startDate : today;
   const to = today > goals.endDate ? goals.endDate : today;
@@ -159,7 +162,7 @@ export async function GET() {
     heartSeries,
     weeklySessions: weeks,
     progress,
-    hoyToca: hoyToca(today, savedRoutine, goals),
+    hoyToca: withSwaps(hoyToca(today, savedRoutine, goals), swaps, profile),
     kcalRemaining,
     proteinRemaining,
     weekHasWaist,

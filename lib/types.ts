@@ -5,7 +5,7 @@ import type { ScannedFood } from "./barcode";
 
 export type LastHealthImport = { receivedAt: string; samples: number; workouts: number };
 
-export type PlanDocKey = "profile" | "routine";
+export type PlanDocKey = "profile" | "routine" | "swaps";
 
 export type LogSource = "manual" | "apple_health" | "merged";
 

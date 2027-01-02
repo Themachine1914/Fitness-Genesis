@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
+import type { TodayExercise } from "@/lib/exercise-swaps";
 import type { HoyToca } from "@/lib/gamification";
 import { PLAN } from "@/lib/plan";
 import { sportDef } from "@/lib/sports";
@@ -239,6 +240,23 @@ function Training({
   const exercises = plan.exercises ?? [];
   const shown = all ? exercises : exercises.slice(0, PREVIEW);
 
+  /** Changes an exercise for today; returns what went wrong, if anything. */
+  async function swap(from: string, to: string | null): Promise<string | null> {
+    const fallback = "No se guardó el cambio. Inténtalo de nuevo.";
+    try {
+      const res = await fetch("/api/routine/swap", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ date, from, to }),
+      });
+      if (!res.ok) return ((await res.json().catch(() => null)) as { error?: string } | null)?.error ?? fallback;
+    } catch {
+      return fallback;
+    }
+    await onSaved();
+    return null;
+  }
+
   return (
     <AreaPanel area="ejercicio" title={`Hoy toca ${midSentence(plan.title)}`}>
       <p className="text-[15px] text-[var(--muted)]">
@@ -249,7 +267,7 @@ function Training({
       {shown.length ? (
         <ol className="mt-2 text-[15px]">
           {shown.map((ex, i) => (
-            <ExerciseRow key={i} {...ex} />
+            <ExerciseRow key={`${i}-${(ex as TodayExercise).insteadOf ?? ex.name}`} exercise={ex} onSwap={(to) => swap((ex as TodayExercise).insteadOf ?? ex.name, to)} />
           ))}
         </ol>
       ) : null}

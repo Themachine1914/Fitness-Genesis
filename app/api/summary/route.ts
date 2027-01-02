@@ -13,6 +13,7 @@ import { dayPlanSnapshot } from "@/lib/day-plan-state";
 import { committedNutrition, suggestForDay } from "@/lib/menu";
 import { sportDef } from "@/lib/sports";
 import { sanitizeRoutine } from "@/lib/routine";
+import { sanitizeSwaps, withSwaps } from "@/lib/exercise-swaps";
 import { loadGoals } from "@/lib/plan-docs";
 import {
   bpFlag,
@@ -86,6 +87,7 @@ export async function GET(req: Request) {
   const goals = await loadGoals(store, who.userId);
   const savedRoutineDoc = await store.getDoc("routine").catch(() => undefined);
   const savedRoutine = savedRoutineDoc ? sanitizeRoutine(savedRoutineDoc) : null;
+  const swaps = sanitizeSwaps(await store.getDoc("swaps").catch(() => undefined), to);
   const [logs, workouts, meals, settings, planned, todaySnap] = await Promise.all([
     store.listLogs(from, to),
     store.listWorkouts(from, to),
@@ -181,7 +183,7 @@ export async function GET(req: Request) {
     })),
     mealTotals: mealTotals(meals),
     progress: weightProgress(logs, goals),
-    hoyToca: hoyToca(to, savedRoutine, goals),
+    hoyToca: withSwaps(hoyToca(to, savedRoutine, goals), swaps),
     streaks: {
       logging: logStreak,
       compliance: comply,
