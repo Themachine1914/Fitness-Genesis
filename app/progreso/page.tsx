@@ -8,7 +8,7 @@ export default function ProgresoPage() {
   return (
     <Shell>
       <SubNav items={PLAN_LINKS} />
-      <DashboardView mode="progreso" />
+      <DashboardView />
       <div className="mt-6">
         <AccountsCard />
       </div>

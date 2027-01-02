@@ -1,10 +1,10 @@
-import { DashboardView } from "@/components/dashboard-view";
+import { HoyView } from "@/components/hoy-view";
 import { Shell } from "@/components/shell";
 
 export default function HomePage() {
   return (
     <Shell>
-      <DashboardView mode="hoy" />
+      <HoyView />
     </Shell>
   );
 }

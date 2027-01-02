@@ -1,78 +1,73 @@
-/**
- * The dial of an old enamel pharmacy scale: 300 lb on the left, 240 on the right,
- * a brass mark at the starting weight, a red one at the goal, and the needle on today's weight.
- */
-const INK = "#1E2A24";
-const DIAL = "#FBFCF9";
-const NEEDLE = "#C8281E";
-const BRASS = "#B08A3E";
+import type { ReactNode } from "react";
 
-/** The dial runs from a round number above the start weight to one below the goal. */
-function scaleFor(start: number, goal: number) {
-  const hi = Math.max(start, goal);
-  const lo = Math.min(start, goal);
-  const max = Math.ceil((hi + 10) / 10) * 10;
-  const min = Math.max(0, Math.floor((lo - 10) / 10) * 10);
-  const span = max - min;
-  return { max, min, step: span > 80 ? 5 : 2, label: span > 80 ? 20 : 10 };
-}
+/** Which of the seven segments (a top, b/c right, d bottom, e/f left, g middle) light up for each character. */
+const SEGMENTS: Record<string, string> = {
+  "0": "abcdef",
+  "1": "bc",
+  "2": "abged",
+  "3": "abgcd",
+  "4": "fgbc",
+  "5": "afgcd",
+  "6": "afgedc",
+  "7": "abc",
+  "8": "abcdefg",
+  "9": "abcdfg",
+  "-": "g",
+  " ": "",
+};
 
-function angleFor(lb: number, min: number, max: number) {
-  const t = Math.min(1, Math.max(0, (max - lb) / (max - min)));
-  return Math.PI * (1 - t);
-}
+/** One digit is 40 × 76, drawn with 9-wide bars and pointed ends. */
+const SHAPES: Record<string, string> = {
+  a: "6,4.5 10.5,0 29.5,0 34,4.5 29.5,9 10.5,9",
+  g: "6,38 10.5,33.5 29.5,33.5 34,38 29.5,42.5 10.5,42.5",
+  d: "6,71.5 10.5,67 29.5,67 34,71.5 29.5,76 10.5,76",
+  f: "4.5,6 9,10.5 9,32 4.5,36.5 0,32 0,10.5",
+  b: "35.5,6 40,10.5 40,32 35.5,36.5 31,32 31,10.5",
+  e: "4.5,39.5 9,44 9,65.5 4.5,70 0,65.5 0,44",
+  c: "35.5,39.5 40,44 40,65.5 35.5,70 31,65.5 31,44",
+};
 
-function point(angle: number, r: number, cx = 160, cy = 160) {
-  return [cx + r * Math.cos(angle), cy - r * Math.sin(angle)] as const;
-}
-
-export function Dial({ current, start, goal }: { current: number | null; start: number; goal: number }) {
-  const ticks = [];
-  const scale = scaleFor(start, goal);
-  const angleOf = (lb: number) => angleFor(lb, scale.min, scale.max);
-  for (let lb = scale.min; lb <= scale.max; lb += scale.step) {
-    const a = angleOf(lb);
-    const major = lb % scale.label === 0;
-    const [x1, y1] = point(a, major ? 118 : 126);
-    const [x2, y2] = point(a, 136);
-    ticks.push(<line key={lb} x1={x1} y1={y1} x2={x2} y2={y2} stroke={INK} strokeWidth={major ? 2.2 : 1} strokeLinecap="round" />);
-    if (major) {
-      const [tx, ty] = point(a, 100);
-      ticks.push(
-        <text key={`t${lb}`} x={tx} y={ty + 5} textAnchor="middle" fontSize="14" fontWeight="700" fill={INK} style={{ fontVariationSettings: "'wdth' 112" }}>
-          {lb}
-        </text>,
-      );
-    }
-  }
-  const [gx1, gy1] = point(angleOf(goal), 138);
-  const [gx2, gy2] = point(angleOf(goal), 150);
-  const [sx1, sy1] = point(angleOf(start), 138);
-  const [sx2, sy2] = point(angleOf(start), 150);
-  const needleAngle = angleOf(current ?? start);
-  const [nx, ny] = point(needleAngle, 128);
-  const [bx1, by1] = point(needleAngle + Math.PI / 2, 5);
-  const [bx2, by2] = point(needleAngle - Math.PI / 2, 5);
-
+/** The display of a digital scale: three digits and a tenth. Without a weight it shows dashes. */
+export function WeightDisplay({ lb }: { lb: number | null }) {
+  const text = lb == null ? "----" : lb.toFixed(1).replace(".", "").padStart(4, " ");
+  const x = [0, 52, 104, 168];
   return (
-    <svg viewBox="0 0 320 180" className="w-full" role="img" aria-label={current ? `Peso actual ${current} libras, meta ${goal}` : "Sin peso registrado"}>
-      <path d="M 14 160 A 146 146 0 0 1 306 160" fill={DIAL} stroke={INK} strokeWidth="2" />
-      {current != null && current > goal ? (
-        <path
-          d={`M ${point(angleOf(current), 142).join(" ")} A 142 142 0 0 1 ${point(angleOf(goal), 142).join(" ")}`}
-          fill="none"
-          stroke={BRASS}
-          strokeWidth="6"
-          opacity="0.55"
-        />
-      ) : null}
-      {ticks}
-      <line x1={sx1} y1={sy1} x2={sx2} y2={sy2} stroke={BRASS} strokeWidth="4" strokeLinecap="round" />
-      <line x1={gx1} y1={gy1} x2={gx2} y2={gy2} stroke={NEEDLE} strokeWidth="4" strokeLinecap="round" />
-      <polygon points={`${nx},${ny} ${bx1},${by1} ${bx2},${by2}`} fill={NEEDLE} className="bascula-needle" style={{ transformOrigin: "160px 160px" }} />
-      <circle cx="160" cy="160" r="9" fill={INK} />
-      <circle cx="160" cy="160" r="3" fill={DIAL} />
+    <svg
+      viewBox="0 0 242 76"
+      className="mx-auto block w-full max-w-[15.5rem] overflow-visible"
+      role="img"
+      aria-label={lb == null ? "Sin peso anotado" : `Peso actual, ${f1(lb)} libras`}
+    >
+      <g transform="translate(6 0) skewX(-5)" fill="var(--ink)">
+        {[...text].map((ch, i) => (
+          <g key={i} transform={`translate(${x[i]} 0)`}>
+            {Object.entries(SHAPES).map(([id, points]) => (
+              <polygon key={id} points={points} opacity={SEGMENTS[ch]?.includes(id) ? 1 : 0.06} />
+            ))}
+          </g>
+        ))}
+        <rect x="151.5" y="67" width="9" height="9" rx="1.5" opacity={lb == null ? 0.06 : 1} />
+      </g>
+      <text x="220" y="76" fontSize="24" fontWeight="700" fill="var(--ink)">
+        lb
+      </text>
     </svg>
+  );
+}
+
+/** From the starting weight to the goal: green is done, the red mark is the goal. */
+function GoalTrack({ start, goal, pct }: { start: number; goal: number; pct: number }) {
+  return (
+    <div className="mt-4">
+      <div className="relative h-2.5 rounded-full bg-[#dfe9e3]" role="img" aria-label={`${pct} % del camino a la meta`}>
+        <div className="h-full rounded-full bg-emerald-400" style={{ width: `${pct}%` }} />
+        <span className="absolute -top-1 right-0 h-[1.125rem] w-1 rounded-full bg-[var(--needle)]" />
+      </div>
+      <div className="mt-1.5 flex justify-between text-[13px] tabular-nums text-[var(--muted)]">
+        <span>Empezaste en {f1(start)}</span>
+        <span>Meta {f1(goal)}</span>
+      </div>
+    </div>
   );
 }
 
@@ -80,7 +75,7 @@ export function TicketRow({ label, value, warn }: { label: string; value: string
   return (
     <div className="flex items-baseline justify-between gap-4 border-b border-dashed border-[#1E2A2433] py-2.5">
       <dt className="text-stone-500">{label}</dt>
-      <dd className={`wide tabular-nums font-semibold ${warn ? "text-[var(--needle)]" : ""}`}>{value}</dd>
+      <dd className={`wide tabular-nums font-semibold ${warn ? "text-rose-300" : ""}`}>{value}</dd>
     </div>
   );
 }
@@ -90,35 +85,40 @@ const whole = new Intl.NumberFormat("es-DO", { maximumFractionDigits: 0 });
 export const f1 = (n: number | null | undefined) => (n == null ? "—" : one.format(n));
 export const f0 = (n: number | null | undefined) => (n == null ? "—" : whole.format(n));
 
+function weightLine(current: number, start: number, goal: number, lost: number, remaining: number) {
+  const change = lost > 0 ? `Bajaste ${f1(lost)} lb` : lost < 0 ? `Subiste ${f1(-lost)} lb` : "Igual que al empezar";
+  if (goal >= start) return `${change}.`;
+  return current <= goal ? `${change}. Llegaste a tu meta.` : `${change}, te faltan ${f1(remaining)}.`;
+}
+
+/** The scale. `children` is the place for the weigh-in button, under the reading. */
 export function WeightHero({
   currentLb,
   startLb,
   goalLb,
   lostLb,
   remainingLb,
+  pct,
+  children,
 }: {
   currentLb: number | null;
   startLb: number;
   goalLb: number;
   lostLb: number;
   remainingLb: number;
+  pct: number;
+  children?: ReactNode;
 }) {
   return (
-    <section className="rounded-t-[999px] rounded-b-3xl bg-[var(--dial)] px-3 pb-5 pt-4 shadow-[inset_0_0_0_2px_var(--ink)]">
-      <Dial current={currentLb} start={startLb} goal={goalLb} />
-      <div className="-mt-2 text-center">
-        <p className="leading-none tabular-nums" style={{ fontSize: "4.2rem", fontWeight: 800, fontVariationSettings: "'wdth' 125", letterSpacing: "-0.02em" }}>
-          {currentLb != null ? f1(currentLb) : "—"}
-          <span className="ml-1 text-xl font-semibold" style={{ fontVariationSettings: "'wdth' 100" }}>
-            lb
-          </span>
-        </p>
-        <p className="mt-2 text-[15px] text-stone-500">
-          {currentLb != null
-            ? `Bajaste ${f1(lostLb)} lb desde ${startLb}. Faltan ${f1(remainingLb)} para ${goalLb}.`
-            : "Pésate hoy y la aguja se mueve sola."}
-        </p>
+    <section aria-label="Tu peso" className="rounded-3xl bg-[var(--dial)] p-5 shadow-[inset_0_0_0_2px_var(--ink)]">
+      <div className="rounded-2xl bg-[#cfdccb] px-4 py-6 shadow-[inset_0_2px_5px_rgba(30,42,36,0.28)]">
+        <WeightDisplay lb={currentLb} />
       </div>
+      <GoalTrack start={startLb} goal={goalLb} pct={pct} />
+      <p className="mt-3 text-center text-[17px] font-semibold">
+        {currentLb != null ? weightLine(currentLb, startLb, goalLb, lostLb, remainingLb) : "Todavía no te has pesado."}
+      </p>
+      {children ? <div className="mt-3 text-center">{children}</div> : null}
     </section>
   );
 }
