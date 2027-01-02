@@ -12,7 +12,7 @@ export default async function AtajoPage() {
   const proto = h.get("x-forwarded-proto") || "http";
   const origin = `${proto}://${host}`;
   return (
-    <Shell>
+    <Shell area="salud">
       <SubNav items={SALUD_LINKS} />
       <section className="mb-8 rounded-3xl bg-[var(--dial)] p-4 shadow-[inset_0_0_0_2px_var(--ink)]">
         <h1 className="font-serif text-2xl">Health Auto Export</h1>

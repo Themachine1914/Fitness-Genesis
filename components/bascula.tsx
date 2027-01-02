@@ -55,12 +55,12 @@ export function WeightDisplay({ lb }: { lb: number | null }) {
   );
 }
 
-/** From the starting weight to the goal: green is done, the red mark is the goal. */
+/** From the starting weight to the goal: the dark part is done, the red mark is the goal. */
 function GoalTrack({ start, goal, pct }: { start: number; goal: number; pct: number }) {
   return (
     <div className="mt-4">
       <div className="relative h-2.5 rounded-full bg-[#dfe9e3]" role="img" aria-label={`${pct} % del camino a la meta`}>
-        <div className="h-full rounded-full bg-emerald-400" style={{ width: `${pct}%` }} />
+        <div className="h-full rounded-full bg-[var(--ink)]" style={{ width: `${pct}%` }} />
         <span className="absolute -top-1 right-0 h-[1.125rem] w-1 rounded-full bg-[var(--needle)]" />
       </div>
       <div className="mt-1.5 flex justify-between text-[13px] tabular-nums text-[var(--muted)]">

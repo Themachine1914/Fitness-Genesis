@@ -342,7 +342,7 @@ function ProgressCard({ progress }: { progress: WeightProgress }) {
       </div>
       <div className="h-3 overflow-hidden rounded-full bg-black/40">
         <div
-          className="h-full rounded-full bg-gradient-to-r from-amber-400 to-emerald-400"
+          className="h-full rounded-full bg-[var(--ink)]"
           style={{ width: `${progress.pct}%` }}
         />
       </div>

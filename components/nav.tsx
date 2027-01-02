@@ -44,10 +44,10 @@ const ICONS: Record<string, ReactNode> = {
 
 /** Four places: today, food, health data, the plan (routine, food targets, progress). */
 const items = [
-  { href: "/", label: "Hoy", icon: "hoy", also: [] as string[] },
-  { href: "/comida", label: "Comida", icon: "comida", also: ["/menu", "/compras"] },
-  { href: "/salud", label: "Salud", icon: "salud", also: ["/registro", "/atajo"] },
-  { href: "/plan", label: "Plan", icon: "plan", also: ["/progreso", "/ajustes"] },
+  { href: "/", label: "Hoy", icon: "hoy", area: "", also: [] as string[] },
+  { href: "/comida", label: "Comida", icon: "comida", area: "area-comida", also: ["/menu", "/compras"] },
+  { href: "/salud", label: "Salud", icon: "salud", area: "area-salud", also: ["/registro", "/atajo"] },
+  { href: "/plan", label: "Plan", icon: "plan", area: "area-ejercicio", also: ["/progreso", "/ajustes"] },
 ];
 
 export function BottomNav() {
@@ -67,7 +67,8 @@ export function BottomNav() {
                 aria-current={active ? "page" : undefined}
                 className={cn(
                   "mx-auto flex w-full max-w-[5.5rem] flex-col items-center gap-0.5 rounded-2xl py-2 text-[13px] transition-colors",
-                  active ? "wide bg-[var(--ink)] font-bold text-[var(--dial)]" : "font-medium text-[var(--muted)] hover:text-[var(--ink)]",
+                  item.area,
+                  active ? "wide bg-[var(--area)] font-bold text-[var(--dial)]" : "font-medium text-[var(--muted)] hover:text-[var(--ink)]",
                 )}
               >
                 <span className="h-6 w-6">{ICONS[item.icon]}</span>

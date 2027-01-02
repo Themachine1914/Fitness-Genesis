@@ -5,7 +5,7 @@ import { SubNav, COMIDA_LINKS } from "@/components/sub-nav";
 
 export default function ComidaPage() {
   return (
-    <Shell>
+    <Shell area="comida">
       <SubNav items={COMIDA_LINKS} />
       <Suspense fallback={<p className="text-stone-400">Cargando…</p>}>
         <MealFlow />

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { AreaPanel } from "./area";
 import { Button } from "./ui/button";
 import { Label } from "./ui/label";
 
@@ -89,34 +90,34 @@ export function CheckIn({
   }
 
   return (
-    <section className="panel p-5">
-      <div className="flex items-center justify-between gap-3">
-        <div>
-          <h2 className="font-serif text-xl">Cómo te sientes</h2>
-          {complete ? (
-            <p className="text-sm text-[var(--muted)]">
-              Ánimo {values.mood}, estrés {values.stress}, hambre {values.hunger}
-            </p>
-          ) : null}
-        </div>
-        {complete ? (
+    <AreaPanel
+      area="salud"
+      icon="animo"
+      title="Cómo te sientes"
+      aside={
+        complete ? (
           <Button variant="secondary" size="sm" className="h-11" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
             {open ? "Listo" : "Cambiar"}
           </Button>
-        ) : null}
-      </div>
+        ) : null
+      }
+    >
       {open ? (
-        <div className="mt-4 space-y-4">
+        <div className="space-y-4">
           {ROWS.map((row) => (
             <Scale key={row.key} label={row.label} low={row.low} high={row.high} value={values[row.key]} onChange={(n) => void setKey(row.key, n)} />
           ))}
         </div>
-      ) : null}
+      ) : (
+        <p className="text-[15px]">
+          Ánimo {values.mood}, estrés {values.stress}, hambre {values.hunger}
+        </p>
+      )}
       {error ? (
         <p role="alert" className="mt-3 text-sm text-[var(--needle)]">
           {error}
         </p>
       ) : null}
-    </section>
+    </AreaPanel>
   );
 }

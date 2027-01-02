@@ -130,7 +130,35 @@ body {
 .bg-amber-400\/10,
 .bg-amber-400\/12,
 .bg-amber-400\/15 {
-  background-color: #f6efdf;
+  background-color: var(--area-soft);
+}
+
+/*
+ * One color per part of the day (Genesis, Jan 2027). Inside an area, main buttons, picked chips,
+ * bars and tinted boxes take its color; --color-amber-400 is the older screens' "main action".
+ * Red stays out of this on purpose: it only means alert or goal.
+ */
+:root {
+  --area: var(--ink);
+  --area-soft: #f6efdf;
+}
+.area-ejercicio {
+  --area: #1f5fa8;
+  --area-soft: #e1ebf7;
+  --lip: #123c6e;
+  --color-amber-400: #1f5fa8;
+}
+.area-comida {
+  --area: #2a753b;
+  --area-soft: #dff0da;
+  --lip: #174a23;
+  --color-amber-400: #2a753b;
+}
+.area-salud {
+  --area: #6747a0;
+  --area-soft: #ebe5f6;
+  --lip: #40296b;
+  --color-amber-400: #6747a0;
 }
 
 /* A panel: the dial face. Use for new screens. */
@@ -188,15 +216,15 @@ body {
 }
 .chip[aria-pressed="true"],
 .chip[aria-current="page"] {
-  background: var(--ink);
-  border-color: var(--ink);
+  background: var(--area);
+  border-color: var(--area);
   color: var(--dial);
 }
 
 /* Older screens build their own buttons and toggles; give them the same key look. */
 button.bg-amber-400,
 a.bg-amber-400 {
-  border: 1.5px solid var(--ink);
+  border: 1.5px solid var(--area);
   box-shadow: 0 3px 0 var(--lip);
   font-weight: 700;
 }

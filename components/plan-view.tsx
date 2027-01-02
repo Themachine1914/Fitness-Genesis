@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { VideoLink } from "@/components/exercise-video";
 import { Button, LinkButton } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -37,7 +38,7 @@ function toggle<T>(list: T[], value: T) {
 function SectionHead({ step, title, note }: { step: number; title: string; note?: string }) {
   return (
     <div className="mb-4 flex items-start gap-3">
-      <span className="wide grid h-8 w-8 shrink-0 place-items-center rounded-full border-[1.5px] border-[var(--ink)] text-sm font-extrabold">
+      <span className="wide grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[var(--area)] text-sm font-extrabold text-[var(--dial)]">
         {step}
       </span>
       <div>
@@ -604,6 +605,7 @@ function DayEditor({ day, onEdit }: { day: RoutineDay; onEdit: (patch: Partial<R
                     Quitar
                   </Button>
                 </div>
+                {ex.name.trim() ? <VideoLink name={ex.name} /> : null}
               </li>
             ))}
           </ul>
@@ -633,7 +635,7 @@ function TargetsSection({
   const [msg, setMsg] = useState<string | null>(null);
   if (!data) {
     return (
-      <section className="panel p-5">
+      <section className="panel area-comida p-5">
         <SectionHead step={3} title="Metas de comida" />
         <p className="text-[var(--muted)]">Calculando con tus datos…</p>
       </section>
@@ -670,7 +672,7 @@ function TargetsSection({
   rows.push(["Menos, para bajar 1¼ lb por semana", `−${s.deficitKcal} kcal`]);
 
   return (
-    <section className="panel p-5">
+    <section className="panel area-comida p-5">
       <SectionHead step={3} title="Metas de comida" note="Salen de tu peso, tu estatura y lo que gastas de verdad." />
       {s.calorieTarget == null ? (
         <p className="well p-3 text-sm">Falta {s.missing.join(" y ")}. Ponla en “Con qué cuentas” y aquí sale tu cuenta.</p>

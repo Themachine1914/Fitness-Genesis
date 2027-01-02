@@ -6,7 +6,7 @@ import { SubNav, PLAN_LINKS } from "@/components/sub-nav";
 
 export default function ProgresoPage() {
   return (
-    <Shell>
+    <Shell area="ejercicio">
       <SubNav items={PLAN_LINKS} />
       <DashboardView />
       <div className="mt-6">

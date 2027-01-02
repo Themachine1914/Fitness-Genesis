@@ -31,7 +31,7 @@ function Spark({ series }: { series: { value: number | null }[] }) {
   const last = series[lastIdx]?.value;
   return (
     <svg viewBox={`0 0 ${w} ${h}`} className="h-7 w-24" aria-hidden>
-      <polyline points={pts.join(" ")} fill="none" stroke="var(--ink)" strokeWidth="1.6" strokeLinejoin="round" strokeLinecap="round" />
+      <polyline points={pts.join(" ")} fill="none" stroke="var(--area)" strokeWidth="1.6" strokeLinejoin="round" strokeLinecap="round" />
       {last != null ? (
         <circle cx={lastIdx * step} cy={h - 3 - ((last - min) / span) * (h - 6)} r="2.8" fill="var(--needle)" />
       ) : null}
@@ -102,8 +102,8 @@ export function SaludView() {
         const list = data.metrics.filter((m) => m.group === g.id);
         if (!list.length) return null;
         return (
-          <section key={g.id}>
-            <h2 className="wide text-lg font-bold">{g.label}</h2>
+          <section key={g.id} className={g.id === "actividad" ? "area-ejercicio" : undefined}>
+            <h2 className="wide text-lg font-bold text-[var(--area)]">{g.label}</h2>
             <ul className="mt-1 text-[15px]">
               {list.map((m) => (
                 <MetricRow key={m.metric} m={m} today={data.today} />
@@ -113,8 +113,8 @@ export function SaludView() {
         );
       })}
 
-      <section>
-        <h2 className="wide text-lg font-bold">Entrenos de esta semana</h2>
+      <section className="area-ejercicio">
+        <h2 className="wide text-lg font-bold text-[var(--area)]">Entrenos de esta semana</h2>
         {data.workouts.length ? (
           <ul className="mt-1 text-[15px]">
             {data.workouts.map((w) => (

@@ -13,7 +13,7 @@ export const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: "bg-[var(--ink)] text-[var(--dial)] hover:bg-[#2a3a31]",
+        default: "bg-[var(--area)] text-[var(--dial)] hover:brightness-110",
         secondary: "key-light border-[1.5px] border-[var(--ink)] bg-[var(--dial)] text-[var(--ink)] hover:bg-white",
         outline: "key-light border-[1.5px] border-[var(--ink)] bg-[var(--dial)] text-[var(--ink)] hover:bg-white",
         ghost: "key-flat font-semibold text-[var(--ink)] underline decoration-[var(--rim-strong)] underline-offset-4 hover:decoration-[var(--ink)]",

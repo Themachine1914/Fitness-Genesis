@@ -6,9 +6,11 @@ import type { HoyToca } from "@/lib/gamification";
 import { PLAN } from "@/lib/plan";
 import { sportDef } from "@/lib/sports";
 import type { Workout } from "@/lib/types";
+import { AreaPanel } from "./area";
 import { f0, f1, TicketRow, WeightHero } from "./bascula";
 import { CheckIn } from "./check-in";
 import type { Dashboard } from "./dashboard-view";
+import { ExerciseRow } from "./exercise-video";
 import { SyncPhone } from "./sync-phone";
 import { Button, LinkButton } from "./ui/button";
 import { Input } from "./ui/input";
@@ -98,9 +100,8 @@ export function HoyView() {
 
       <Food data={data} />
 
-      <section>
-        <h2 className="font-serif text-xl">Tu cuerpo</h2>
-        <dl className="mt-1 text-[15px]">
+      <AreaPanel area="salud" title="Tu cuerpo">
+        <dl className="-mt-2.5 text-[15px]">
           <TicketRow label="Presión" value={bp ? `${bp.systolic}/${bp.diastolic}${bpDate}` : "sin medir"} warn={bp != null && bp.flag !== "ok"} />
           <TicketRow label="Sueño" value={log.sleepHours != null ? `${f1(log.sleepHours)} h` : "sin datos"} />
           <TicketRow label="Pasos" value={log.steps != null ? f0(log.steps) : "sin datos"} />
@@ -119,7 +120,7 @@ export function HoyView() {
             Anotar a mano
           </LinkButton>
         </div>
-      </section>
+      </AreaPanel>
 
       <CheckIn key={data.today} date={data.today} mood={data.checkin.mood} stress={data.checkin.stress} hunger={data.checkin.hunger} />
 
@@ -239,23 +240,16 @@ function Training({
   const shown = all ? exercises : exercises.slice(0, PREVIEW);
 
   return (
-    <section className="panel p-5">
-      <h2 className="font-serif text-2xl leading-tight text-balance">Hoy toca {midSentence(plan.title)}</h2>
-      <p className="mt-1 text-[15px] text-[var(--muted)]">
+    <AreaPanel area="ejercicio" title={`Hoy toca ${midSentence(plan.title)}`}>
+      <p className="text-[15px] text-[var(--muted)]">
         {plan.hint.replace(/\.$/, "")}
         {plan.window ? `, ${plan.window}` : null}. Llevas {weekDone} de {weekTarget} sesiones esta semana.
       </p>
 
       {shown.length ? (
-        <ol className="mt-4 text-[15px]">
+        <ol className="mt-2 text-[15px]">
           {shown.map((ex, i) => (
-            <li key={i} className="flex justify-between gap-3 border-b border-dashed border-[var(--rim)] py-2 last:border-0">
-              <span className="min-w-0">
-                {ex.name}
-                {ex.note ? <span className="block text-[13px] text-[var(--muted)]">{ex.note}</span> : null}
-              </span>
-              <span className="wide shrink-0 font-semibold tabular-nums">{ex.dose}</span>
-            </li>
+            <ExerciseRow key={i} {...ex} />
           ))}
         </ol>
       ) : null}
@@ -291,7 +285,7 @@ function Training({
           </Button>
         </div>
       )}
-    </section>
+    </AreaPanel>
   );
 }
 
@@ -373,12 +367,9 @@ function Food({ data }: { data: Dashboard }) {
   const pending = data.planned.filter((p) => !eaten.has(p.mealType));
 
   return (
-    <section className="panel p-5">
-      <h2 className="font-serif text-2xl leading-tight text-balance">
-        {left >= 0 ? `Te quedan ${f0(left)} kcal` : `Te pasaste ${f0(-left)} kcal`}
-      </h2>
+    <AreaPanel area="comida" title={left >= 0 ? `Te quedan ${f0(left)} kcal` : `Te pasaste ${f0(-left)} kcal`}>
       {pending.length && !nutrition.usedManual ? (
-        <p className="mt-1 text-[15px] text-[var(--muted)]">
+        <p className="mb-4 text-[15px] text-[var(--muted)]">
           {planLabel ? `Menú ${planLabel}. ` : ""}
           {data.kcalRemaining >= 0
             ? `Con lo planificado te quedarían ${f0(data.kcalRemaining)} kcal.`
@@ -386,7 +377,7 @@ function Food({ data }: { data: Dashboard }) {
         </p>
       ) : null}
 
-      <div className="mt-4 space-y-4">
+      <div className="space-y-4">
         <Meter label="Calorías" value={nutrition.calories} target={calorieTarget} unit="kcal" limit noteless />
         <Meter label="Proteína" value={nutrition.proteinG} target={proteinTargetG} unit="g" />
         <Meter label="Sodio" value={nutrition.sodiumMg} target={PLAN.sodiumTargetMg} unit="mg" limit />
@@ -425,7 +416,7 @@ function Food({ data }: { data: Dashboard }) {
           Ver el menú
         </LinkButton>
       </div>
-    </section>
+    </AreaPanel>
   );
 }
 
@@ -473,7 +464,7 @@ function Meter({ label, value, target, unit, limit, noteless }: { label: string;
         </span>
       </div>
       <div className="mt-1.5 h-2.5 overflow-hidden rounded-full bg-[#dfe9e3]" aria-hidden="true">
-        <div className={`h-full rounded-full ${over ? "bg-[var(--needle)]" : "bg-emerald-400"}`} style={{ width: `${pct}%` }} />
+        <div className={`h-full rounded-full ${over ? "bg-[var(--needle)]" : "bg-[var(--area)]"}`} style={{ width: `${pct}%` }} />
       </div>
       {over && !noteless ? (
         <p className="mt-1 text-[13px] text-[var(--needle)]">

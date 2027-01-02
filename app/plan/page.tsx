@@ -4,7 +4,7 @@ import { SubNav, PLAN_LINKS } from "@/components/sub-nav";
 
 export default function PlanPage() {
   return (
-    <Shell>
+    <Shell area="ejercicio">
       <SubNav items={PLAN_LINKS} />
       <PlanView />
     </Shell>
