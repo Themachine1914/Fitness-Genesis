@@ -1,41 +1,100 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { TodayExercise } from "@/lib/exercise-swaps";
-import { exerciseVideo } from "@/lib/exercise-videos";
-import { Button } from "./ui/button";
+import { exercisePhoto, exerciseVideo, type ExerciseVideo } from "@/lib/exercise-videos";
+import { Button, buttonVariants } from "./ui/button";
 import { Input } from "./ui/input";
 
-/** The cover of the technique video; a tap opens it in YouTube. */
-function Photo({ url, photo, name }: { url: string; photo: string; name: string }) {
-  const [broken, setBroken] = useState(false);
-  if (broken) return null;
+/**
+ * The technique video in a small window over the app, so he never leaves it by accident.
+ * Closing removes the player, which also stops the sound.
+ */
+function VideoWindow({ name, video, onClose }: { name: string; video: ExerciseVideo & { id: string }; onClose: () => void }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    const d = ref.current;
+    if (d && !d.open) d.showModal();
+    // showModal would focus the player, and then Escape goes to YouTube instead of closing.
+    closeRef.current?.focus();
+    const before = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = before;
+    };
+  }, []);
   return (
-    <a href={url} target="_blank" rel="noopener noreferrer" aria-label={`Ver en YouTube cómo se hace: ${name}`} className="relative block w-24 shrink-0 overflow-hidden rounded-xl">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={photo} alt="" width={96} height={54} loading="lazy" referrerPolicy="no-referrer" className="h-[3.375rem] w-24 object-cover" onError={() => setBroken(true)} />
-      <span className="absolute bottom-1 right-1 grid h-5 w-5 place-items-center rounded-full bg-[#1e2a24]" aria-hidden="true">
-        <svg viewBox="0 0 10 10" className="ml-px h-2.5 w-2.5">
-          <path d="M2 1l7 4-7 4z" fill="#fff" />
-        </svg>
-      </span>
-    </a>
+    <dialog
+      ref={ref}
+      aria-label={`Video: ${name}`}
+      onClose={onClose}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) ref.current?.close();
+      }}
+      className="m-auto w-[calc(100%-2rem)] max-w-md overflow-hidden rounded-3xl bg-[var(--dial)] p-0 text-[var(--ink)] backdrop:bg-[#1e2a24]/70"
+    >
+      <div className="aspect-video bg-[#1e2a24]">
+        <iframe
+          title={`Cómo se hace: ${name}`}
+          src={`https://www.youtube-nocookie.com/embed/${video.id}?playsinline=1&rel=0&hl=es`}
+          className="h-full w-full border-0"
+          allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+          allowFullScreen
+          referrerPolicy="strict-origin-when-cross-origin"
+        />
+      </div>
+      <div className="p-5">
+        <h3 className="font-serif text-lg leading-tight">{name}</h3>
+        <p className="mt-1 text-sm text-[var(--muted)]">Video de {video.channel}</p>
+        <div className="mt-4 flex flex-wrap gap-3">
+          <button ref={closeRef} type="button" className={buttonVariants({ size: "sm", className: "h-11 flex-1 whitespace-nowrap" })} onClick={() => ref.current?.close()}>
+            Cerrar
+          </button>
+          <a href={video.url} target="_blank" rel="noopener noreferrer" className={buttonVariants({ variant: "secondary", size: "sm", className: "h-11 flex-1 whitespace-nowrap px-3" })}>
+            Abrir en YouTube
+          </a>
+        </div>
+      </div>
+    </dialog>
   );
 }
 
+const LINK = "inline-flex min-h-11 items-center text-sm font-semibold text-[var(--area)] underline underline-offset-4";
+
+/** Opens the video inside the app. Without a chosen video, a YouTube search, which says where it goes. */
 export function VideoLink({ name }: { name: string }) {
+  const [open, setOpen] = useState(false);
   const v = exerciseVideo(name);
   if (!v) return null;
+  if (!v.id) {
+    return (
+      <a href={v.url} target="_blank" rel="noopener noreferrer" aria-label={`Buscar en YouTube: ${name}`} className={LINK}>
+        Buscar en YouTube
+      </a>
+    );
+  }
   return (
-    <a
-      href={v.url}
-      target="_blank"
-      rel="noopener noreferrer"
-      aria-label={`${v.photo ? "Ver video" : "Buscar video"} de ${name}`}
-      className="inline-flex min-h-11 items-center text-sm font-semibold text-[var(--area)] underline underline-offset-4"
-    >
-      {v.photo ? "Ver video" : "Buscar video"}
-    </a>
+    <>
+      <button type="button" className={LINK} aria-label={`Ver video de ${name}`} onClick={() => setOpen(true)}>
+        Ver video
+      </button>
+      {open ? <VideoWindow name={name} video={{ ...v, id: v.id }} onClose={() => setOpen(false)} /> : null}
+    </>
+  );
+}
+
+/** Our photo of the exercise, or a plain tile while there is none: never a photo of something else. */
+function Picture({ photo, className }: { photo: string | null; className: string }) {
+  return photo ? (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={photo} alt="" width={96} height={64} loading="lazy" className={`shrink-0 rounded-xl object-cover ${className}`} />
+  ) : (
+    <span className={`grid shrink-0 place-items-center rounded-xl bg-[var(--area-soft)] text-[var(--area)] ${className}`} aria-hidden="true">
+      <svg viewBox="0 0 24 24" className="h-7 w-7" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+        <path d="M8 12h8M6 7.5v9M18 7.5v9M3.5 10v4M20.5 10v4" />
+      </svg>
+    </span>
   );
 }
 
@@ -46,7 +105,7 @@ export function ExerciseRow({ exercise, onSwap }: { exercise: TodayExercise; onS
   const [other, setOther] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const v = exerciseVideo(name);
+  const photo = exercisePhoto(name);
   const canSwap = !/^(calentamiento|estiramiento)/i.test(insteadOf ?? name);
 
   async function pick(to: string | null) {
@@ -65,7 +124,7 @@ export function ExerciseRow({ exercise, onSwap }: { exercise: TodayExercise; onS
   return (
     <li className="border-b border-dashed border-[var(--rim)] py-2.5 last:border-0">
       <div className="flex items-center gap-3">
-        {v?.photo ? <Photo key={v.photo} url={v.url} photo={v.photo} name={name} /> : null}
+        <Picture photo={photo} className="h-16 w-24" />
         <div className="min-w-0 flex-1">
           <p className="font-semibold leading-snug">{name}</p>
           <p className="tabular-nums">{dose}</p>
@@ -73,7 +132,7 @@ export function ExerciseRow({ exercise, onSwap }: { exercise: TodayExercise; onS
           {insteadOf ? <p className="text-[13px] text-[var(--muted)]">Hoy, en vez de {insteadOf}</p> : null}
         </div>
         <div className="flex shrink-0 flex-col items-end">
-          {v ? <VideoLink name={name} /> : null}
+          <VideoLink name={name} />
           {canSwap ? (
             <button
               type="button"
@@ -98,7 +157,6 @@ export function ExerciseRow({ exercise, onSwap }: { exercise: TodayExercise; onS
           {options.length ? (
             <ul className="space-y-2">
               {options.map((o) => {
-                const photo = exerciseVideo(o)?.photo;
                 return (
                   <li key={o}>
                     <button
@@ -107,10 +165,7 @@ export function ExerciseRow({ exercise, onSwap }: { exercise: TodayExercise; onS
                       onClick={() => void pick(o)}
                       className="key key-light flex min-h-14 w-full items-center gap-3 rounded-xl border-[1.5px] border-[var(--area)] bg-[var(--dial)] p-1.5 pr-3 text-left font-semibold disabled:opacity-45"
                     >
-                      {photo ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img src={photo} alt="" width={78} height={44} referrerPolicy="no-referrer" className="h-11 w-[4.875rem] shrink-0 rounded-lg object-cover" />
-                      ) : null}
+                      <Picture photo={exercisePhoto(o)} className="h-12 w-[4.5rem]" />
                       <span className="min-w-0 pl-1">{o}</span>
                     </button>
                   </li>

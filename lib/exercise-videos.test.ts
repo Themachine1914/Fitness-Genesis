@@ -1,23 +1,22 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { exerciseVideo } from "./exercise-videos";
-import { sanitizeProfile } from "./profile";
-import { baseRoutine } from "./routine";
+import { existsSync, readFileSync } from "node:fs";
+import path from "node:path";
+import { exercisePhoto, exerciseVideo, PHOTOS_PENDING } from "./exercise-videos";
 
 const id = (name: string) => exerciseVideo(name)?.url.match(/v=([\w-]{11})$/)?.[1] ?? null;
 
-test("every strength exercise the app suggests by itself has a photo, except the backpack row", () => {
-  const missing = new Set<string>();
-  const sets = [["maquinas"], ["mancuernas"], ["mancuernas", "banco"], ["bandas"], ["bici"], ["eliptica"], []];
-  for (const equipment of sets)
-    for (const place of ["gym", "casa"])
-      for (const limits of ["", "rodilla"])
-        for (const day of baseRoutine(sanitizeProfile({ place, equipment, limits, days: [1, 2, 3, 5, 6], minutesPerSession: 60 })).days)
-          for (const ex of day.exercises) {
-            const v = exerciseVideo(ex.name);
-            if (v && !v.photo) missing.add(ex.name);
-          }
-  assert.deepEqual([...missing], ["Remo con mochila"]);
+test("every photo is our own file, and only the pending ones are missing", () => {
+  const source = readFileSync(path.join(import.meta.dirname, "exercise-videos.ts"), "utf8");
+  assert.doesNotMatch(source, /ytimg|free-exercise-db\//);
+  const slugs = [...source.matchAll(/photo: "([\w-]+)"/g), ...source.matchAll(/^ {2}\[\/.*\/, "([\w-]+)"\],$/gm)].map((m) => m[1]);
+  assert.equal(slugs.length, 37);
+  for (const slug of slugs) {
+    const there = existsSync(path.join(import.meta.dirname, "../public/ejercicios", `${slug}.jpg`));
+    assert.equal(there, !PHOTOS_PENDING.has(slug), slug);
+  }
+  assert.equal(exercisePhoto("Sentadilla goblet"), "/ejercicios/sentadilla-goblet.jpg");
+  assert.equal(exercisePhoto("Sentadilla búlgara"), null);
 });
 
 test("look-alike names do not get the wrong video", () => {

@@ -88,8 +88,9 @@ export const GUIDE: GuideTopic[] = [
     question: "¿Cómo se hace un ejercicio?",
     words: "video youtube foto tecnica",
     steps: [
-      "En **Hoy**, toca la foto o **Ver video**. Se abre en YouTube.",
-      "Si sale **Buscar video**, es que no hay uno escogido para ese ejercicio y te lleva a la búsqueda.",
+      "En **Hoy**, toca **Ver video**. Se abre en una ventanita, sin salir de la app.",
+      "Al terminar, toca **Cerrar**. Si prefieres verlo allá, toca **Abrir en YouTube**.",
+      "Si sale **Buscar en YouTube**, es que no hay un video escogido para ese ejercicio y te lleva a la búsqueda.",
     ],
     link: { href: "/", label: "Ir a Hoy" },
   },

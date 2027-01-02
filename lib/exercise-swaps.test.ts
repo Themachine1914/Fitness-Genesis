@@ -32,7 +32,7 @@ test("at the gym there is always another one; at home without equipment the gaps
           if (/Calentamiento|Estiramientos/.test(ex.name)) continue;
           const options = suggestSwaps(ex.name, day.exercises.map((e) => e.name), profile);
           if (!options.length) gaps.add(`${place}: ${ex.name}${/Remo|Caminata/.test(ex.name) ? "" : ` (${limits})`}`);
-          for (const o of options) assert.ok(exerciseVideo(o) === null || exerciseVideo(o)!.photo || o === "Remo con mochila", `sin video: ${o}`);
+          for (const o of options) assert.ok(exerciseVideo(o) === null || exerciseVideo(o)!.id || o === "Remo con mochila", `sin video: ${o}`);
         }
     }
   // No suggestion beats one that hurts: the screen says so and lets him write his own.
