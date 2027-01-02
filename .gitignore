@@ -43,3 +43,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Copias que iCloud crea al sincronizar el Escritorio
+* 2.*
