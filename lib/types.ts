@@ -3,6 +3,8 @@ import type { SportId } from "./sports";
 import type { HealthImportRecord, HealthSample } from "./health-import";
 import type { ScannedFood } from "./barcode";
 
+export type LastHealthImport = { receivedAt: string; samples: number; workouts: number };
+
 export type PlanDocKey = "profile" | "routine";
 
 export type LogSource = "manual" | "apple_health" | "merged";
@@ -272,6 +274,8 @@ export type HealthStore = {
   upsertHealthSamples: (samples: HealthSample[]) => Promise<number>;
   listHealthSamples: (fromDay: string, toDay: string) => Promise<HealthSample[]>;
   recordHealthImport: (row: HealthImportRecord) => Promise<void>;
+  /** The last time this person's phone sent Health data, even if it brought nothing new. */
+  lastHealthImport: () => Promise<LastHealthImport | null>;
   getScannedFood: (barcode: string) => Promise<ScannedFood | undefined>;
   listScannedFoods: (limit: number) => Promise<ScannedFood[]>;
   putScannedFood: (food: ScannedFood) => Promise<ScannedFood>;

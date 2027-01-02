@@ -273,6 +273,10 @@ export function jsonStoreFor(u: string): HealthStore {
       await save(fileFor(u), data);
     });
   },
+  async lastHealthImport() {
+    const last = (await load(fileFor(u))).healthImports?.at(-1);
+    return last ? { receivedAt: last.receivedAt, samples: last.samples, workouts: last.workouts } : null;
+  },
   async getScannedFood(barcode) {
     const data = await load(fileFor(u));
     const f = data.scannedFoods?.[barcode];

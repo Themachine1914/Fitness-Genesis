@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { formatWorkoutLine } from "@/lib/sports";
 import { GROUPS, type MetricView } from "@/lib/health-view";
 import type { Workout } from "@/lib/types";
 import { f0, f1 } from "./bascula";
+import { SyncPhone } from "./sync-phone";
 
 type Data = { today: string; lastSync: string | null; days: string[]; metrics: MetricView[]; workouts: Workout[] };
 
@@ -64,18 +65,22 @@ function MetricRow({ m, today }: { m: MetricView; today: string }) {
 export function SaludView() {
   const [data, setData] = useState<Data | null>(null);
   const [error, setError] = useState("");
+  const load = useCallback(
+    () =>
+      fetch("/api/health/days?days=14")
+        .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+        .then((d: Data) => {
+          setData(d);
+          setError("");
+        })
+        .catch(() => setError("No se pudieron cargar tus datos de Salud. Recarga la página.")),
+    [],
+  );
   useEffect(() => {
-    let cancelled = false;
-    fetch("/api/health/days?days=14")
-      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
-      .then((d: Data) => !cancelled && setData(d))
-      .catch(() => !cancelled && setError("No se pudieron cargar tus datos de Salud. Recarga la página."));
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+    void load();
+  }, [load]);
 
-  if (error) return <p className="text-rose-300">{error}</p>;
+  if (error && !data) return <p className="text-rose-300">{error}</p>;
   if (!data) return <p className="text-stone-500">Leyendo tus datos de Salud…</p>;
 
   const sync = data.lastSync
@@ -90,6 +95,8 @@ export function SaludView() {
           {sync ? `Lo que mandó tu iPhone. Última lectura: ${sync}. La línea son los últimos 14 días.` : "Todavía no llegan datos de Salud. Revisa la conexión con Health Auto Export."}
         </p>
       </header>
+
+      <SyncPhone onArrive={load} />
 
       {GROUPS.map((g) => {
         const list = data.metrics.filter((m) => m.group === g.id);

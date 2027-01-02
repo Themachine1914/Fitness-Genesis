@@ -9,6 +9,7 @@ import type { Workout } from "@/lib/types";
 import { f0, f1, TicketRow, WeightHero } from "./bascula";
 import { CheckIn } from "./check-in";
 import type { Dashboard } from "./dashboard-view";
+import { SyncPhone } from "./sync-phone";
 import { Button, LinkButton } from "./ui/button";
 import { Input } from "./ui/input";
 import { Label } from "./ui/label";
@@ -79,6 +80,8 @@ export function HoyView() {
           </p>
         </div>
       ) : null}
+
+      <SyncPhone onArrive={load} />
 
       <WeightHero {...data.progress}>
         <WeighIn today={data.today} todayLb={log.weightLb ?? null} lastLb={data.progress.currentLb} onSaved={load} />

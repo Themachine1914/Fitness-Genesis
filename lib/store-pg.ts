@@ -595,6 +595,20 @@ export function pgStoreFor(u: string): HealthStore {
       values (${u}, ${row.origin}, ${row.samples}, ${row.workouts}, ${row.days}::text[], ${row.warnings.slice(0, 50)}::text[])
     `;
   },
+  async lastHealthImport() {
+    try {
+      const rows = await sql()`
+        select received_at, samples, workouts from health_imports
+        where user_id = ${u}
+        order by received_at desc, id desc limit 1
+      `;
+      const r = rows[0];
+      return r ? { receivedAt: isoStamp(r.received_at), samples: Number(r.samples), workouts: Number(r.workouts) } : null;
+    } catch (err) {
+      if (isMissingRelation(err)) return null;
+      throw err;
+    }
+  },
   async getScannedFood(barcode) {
     try {
       const rows = await sql()`select data, updated_at from scanned_foods where barcode = ${barcode} limit 1`;
