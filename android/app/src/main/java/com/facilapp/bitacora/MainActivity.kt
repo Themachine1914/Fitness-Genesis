@@ -1,6 +1,10 @@
 package com.facilapp.bitacora
 
+import android.annotation.SuppressLint
 import android.content.Intent
+import android.graphics.Typeface
+import android.os.PowerManager
+import android.view.Gravity
 import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
@@ -47,7 +51,7 @@ class MainActivity : ComponentActivity() {
 
     private fun render() {
         root.removeAllViews()
-        root.addView(Ui.title(this, "Bitácora"))
+        root.addView(Ui.title(this, "FacilFitness"))
 
         val status = HealthConnectClient.getSdkStatus(this)
         if (status != HealthConnectClient.SDK_AVAILABLE) {
@@ -64,7 +68,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun renderLogin() {
-        add(Ui.body(this, "Entra con el usuario y la contraseña que te dio Genesis. Después, esta app manda cada hora lo que tu reloj guarda en Samsung Health.", Ui.MUTED), 8)
+        add(Ui.body(this, "Entra con el usuario y la contraseña que te dio Genesis. Después te guío, paso a paso, para que lo de tu reloj pase solo.", Ui.MUTED), 8)
         val user = Ui.field(this, "Usuario")
         val pass = Ui.field(this, "Contraseña", password = true)
         val error = Ui.body(this, "", Ui.RED, 15f).apply { visibility = View.GONE }
@@ -102,45 +106,132 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    /** Se vuelve a abrir la guía aunque todo esté listo ("Ver la guía otra vez"). */
+    private var forceGuide = false
+
+    private data class Checks(
+        val samsung: Boolean,
+        val permissions: Boolean,
+        val battery: Boolean,
+        val sent: Boolean,
+        val missingRead: Int,
+        val missingBg: Boolean,
+        val bgSupported: Boolean,
+    ) {
+        val done get() = listOf(samsung, permissions, battery, sent).count { it }
+        val all get() = done == 4
+    }
+
     private fun renderConnected() {
-        add(Ui.body(this, "Conectado como ${prefs.name ?: "tu cuenta"}.", Ui.MUTED), 8)
         val reader = HealthReader(this)
         val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        add(box, 8)
+        root.addView(box)
         lifecycleScope.launch {
             val granted = runCatching { reader.granted() }.getOrDefault(emptySet())
             val bgSupported = runCatching { reader.backgroundSupported() }.getOrDefault(false)
-            val missingRead = HealthReader.READ_PERMISSIONS - granted
+            val missingRead = (HealthReader.READ_PERMISSIONS - granted).size
             val missingBg = bgSupported && HealthReader.BACKGROUND !in granted
-            fillConnected(box, missingRead.size, missingBg, bgSupported)
+            val pm = getSystemService(POWER_SERVICE) as PowerManager
+            val c = Checks(
+                samsung = prefs.samsungShared || prefs.lastSamples > 0,
+                permissions = missingRead == 0 && !missingBg,
+                battery = pm.isIgnoringBatteryOptimizations(packageName),
+                sent = prefs.lastOkAt > 0 && prefs.lastSamples > 0,
+                missingRead = missingRead,
+                missingBg = missingBg,
+                bgSupported = bgSupported,
+            )
+            if (forceGuide || !c.all) renderGuide(box, c) else renderHome(box)
         }
     }
 
-    private fun fillConnected(box: LinearLayout, missingRead: Int, missingBg: Boolean, bgSupported: Boolean) {
+    private fun renderGuide(box: LinearLayout, c: Checks) {
         fun put(v: View, gap: Int = 16) = box.addView(v, Ui.gap(this, gap))
+        put(Ui.body(this, if (c.all) "Todo listo, ${firstName()}. Tus datos pasan solos cada hora." else "Hola, ${firstName()}. Vamos a dejar tus datos del reloj pasando solos. Son 4 pasos.", Ui.MUTED), 8)
+        put(Ui.progress(this, c.done, 4), 16)
 
-        if (missingRead > 0 || missingBg) {
-            val what = when {
-                missingRead == HealthReader.READ_PERMISSIONS.size -> "Dale permiso para leer tus datos de salud."
-                missingRead > 0 -> "Faltan $missingRead permisos. Sin ellos esos datos no pasan."
-                else -> "Falta el permiso de leer en segundo plano. Sin él, solo se envía cuando abres la app."
-            }
-            put(Ui.body(this, what), 20)
-            put(Ui.key(this, "Dar permisos").apply {
+        val current = listOf(c.samsung, c.permissions, c.battery, c.sent).indexOfFirst { !it }
+
+        put(step(1, "Deja que Samsung Health comparta", c.samsung, current == 0,
+            "En Samsung Health toca los tres puntos o Ajustes, luego Health Connect, y permite todo: pasos, ejercicio, sueño, pulso, peso y presión.") { card ->
+            card.addView(Ui.key(this, "Abrir Samsung Health").apply { setOnClickListener { openSamsungHealth() } }, Ui.gap(this, 12))
+            card.addView(Ui.key(this, "Ya lo hice", primary = false).apply {
+                setOnClickListener { prefs.samsungShared = true; render() }
+            }, Ui.gap(this, 10))
+        }, 20)
+
+        val permText = when {
+            c.missingRead > 0 && c.missingRead < HealthReader.READ_PERMISSIONS.size -> "Faltan ${c.missingRead} permisos. Toca el botón y activa todos los interruptores."
+            c.missingRead == 0 && c.missingBg -> "Falta uno: \"Acceder a datos en segundo plano\". Sin ese, solo se envía cuando abres la app."
+            else -> "Se abre Health Connect. Activa \"Permitir todo\" y también \"Acceder a datos en segundo plano\"."
+        }
+        put(step(2, "Dale permiso a FacilFitness", c.permissions, current == 1, permText) { card ->
+            card.addView(Ui.key(this, "Dar permisos").apply {
                 setOnClickListener {
-                    val ask = if (bgSupported) HealthReader.READ_PERMISSIONS + HealthReader.BACKGROUND else HealthReader.READ_PERMISSIONS
+                    val ask = if (c.bgSupported) HealthReader.READ_PERMISSIONS + HealthReader.BACKGROUND else HealthReader.READ_PERMISSIONS
                     askPermissions.launch(ask)
                 }
-            }, 12)
-        } else {
-            put(Ui.body(this, "Todo listo. Se envía solo cada hora, aunque no abras la app."), 20)
-        }
-        if (!bgSupported) {
-            put(Ui.body(this, "Tu versión de Health Connect no deja leer en segundo plano. Abre la app de vez en cuando para que se envíe.", Ui.MUTED, 14f), 12)
-        }
+            }, Ui.gap(this, 12))
+        }, 12)
 
-        val last = Ui.body(this, prefs.lastResult ?: "Todavía no se ha enviado nada.", Ui.MUTED, 15f)
-        put(last, 24)
+        put(step(3, "Que Samsung no la duerma", c.battery, current == 2,
+            "Samsung apaga las apps que no abres. Toca el botón y dale a Permitir, así envía cada hora aunque no la abras.") { card ->
+            card.addView(Ui.key(this, "Quitar la restricción").apply { setOnClickListener { askBattery() } }, Ui.gap(this, 12))
+        }, 12)
+
+        val sentText = if (prefs.lastOkAt > 0 && prefs.lastSamples == 0) {
+            "Se envió, pero Health Connect no tenía nada. Revisa el paso 1 y vuelve a enviar."
+        } else {
+            "Manda lo de los últimos 29 días. Tarda unos segundos."
+        }
+        put(step(4, "Envía por primera vez", c.sent, current == 3, sentText) { card ->
+            val result = Ui.body(this, prefs.lastResult ?: "", Ui.MUTED, 14f).apply { visibility = if (prefs.lastResult == null) View.GONE else View.VISIBLE }
+            val button = Ui.key(this, "Enviar ahora")
+            card.addView(button, Ui.gap(this, 12))
+            card.addView(result, Ui.gap(this, 8))
+            button.setOnClickListener {
+                button.isEnabled = false
+                button.text = "Enviando…"
+                lifecycleScope.launch {
+                    withContext(Dispatchers.IO) { Sync.run(this@MainActivity) }
+                    render()
+                }
+            }
+        }, 12)
+
+        if (c.all) {
+            put(Ui.key(this, "Ir a mi resumen").apply {
+                setOnClickListener { forceGuide = false; render() }
+            }, 24)
+        } else if (current > 0) {
+            put(Ui.body(this, "Puedes volver a esta guía cuando quieras desde la pantalla principal.", Ui.MUTED, 13f), 20)
+        }
+    }
+
+    /** Un paso de la guía. Solo el paso de ahora muestra sus botones; los listos se marcan con ✓. */
+    private fun step(n: Int, title: String, done: Boolean, current: Boolean, text: String, actions: (LinearLayout) -> Unit): View {
+        val card = Ui.card(this, highlighted = current)
+        val space = Ui.dp(this, 12)
+        val head = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        head.addView(Ui.badge(this, if (done) "✓" else n.toString(), done, current))
+        head.addView(Ui.body(this, title, if (done || current) Ui.INK else Ui.MUTED, 17f).apply {
+            typeface = Typeface.DEFAULT_BOLD
+        }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { leftMargin = space })
+        if (done) head.addView(Ui.body(this, "Listo", Ui.BRASS_DARK, 14f).apply { typeface = Typeface.DEFAULT_BOLD })
+        card.addView(head)
+        if (current) {
+            card.addView(Ui.body(this, text, Ui.INK, 15f), Ui.gap(this, 10))
+            actions(card)
+        }
+        return card
+    }
+
+    private fun renderHome(box: LinearLayout) {
+        fun put(v: View, gap: Int = 16) = box.addView(v, Ui.gap(this, gap))
+        put(Ui.body(this, "Conectado como ${prefs.name ?: "tu cuenta"}. Se envía solo cada hora.", Ui.MUTED), 8)
+
+        val last = Ui.body(this, prefs.lastResult ?: "Todavía no se ha enviado nada.", Ui.INK, 15f)
+        put(Ui.card(this, highlighted = false).apply { addView(last) }, 24)
         val now = Ui.key(this, "Enviar ahora")
         put(now, 12)
         now.setOnClickListener {
@@ -152,14 +243,10 @@ class MainActivity : ComponentActivity() {
                 now.text = "Enviar ahora"
             }
         }
-
-        put(Ui.body(this, "Si Samsung cierra las apps dormidas, los envíos se atrasan. Pon Bitácora en \"Sin restricciones\" en la batería.", Ui.MUTED, 14f), 28)
-        put(Ui.key(this, "Abrir ajustes de batería", primary = false).apply {
-            setOnClickListener {
-                val app = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))
-                startActivity(app)
-            }
-        }, 12)
+        put(Ui.body(this, "Lo que envías lo ves en la web de FacilFitness, entrando con tu mismo usuario.", Ui.MUTED, 14f), 20)
+        put(Ui.key(this, "Ver la guía otra vez", primary = false).apply {
+            setOnClickListener { forceGuide = true; render() }
+        }, 24)
         put(Ui.key(this, "Salir", primary = false).apply {
             setOnClickListener {
                 Sync.cancel(this@MainActivity)
@@ -167,5 +254,20 @@ class MainActivity : ComponentActivity() {
                 render()
             }
         }, 12)
+    }
+
+    private fun firstName() = (prefs.name ?: "").trim().substringBefore(' ').ifBlank { "socio" }
+
+    private fun openSamsungHealth() {
+        val samsung = packageManager.getLaunchIntentForPackage("com.sec.android.app.shealth")
+        val intent = samsung ?: runCatching { HealthConnectClient.getHealthConnectManageDataIntent(this) }.getOrNull()
+        if (intent != null) runCatching { startActivity(intent) }
+    }
+
+    @SuppressLint("BatteryLife")
+    private fun askBattery() {
+        val ask = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName"))
+        val fallback = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))
+        runCatching { startActivity(ask) }.onFailure { runCatching { startActivity(fallback) } }
     }
 }

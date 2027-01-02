@@ -24,5 +24,15 @@ class Prefs(context: Context) {
         get() = p.getString("lastResult", null)
         set(v) = p.edit().putString("lastResult", v).apply()
 
+    /** La persona dijo que ya dejó a Samsung Health compartir con Health Connect. */
+    var samsungShared: Boolean
+        get() = p.getBoolean("samsungShared", false)
+        set(v) = p.edit().putBoolean("samsungShared", v).apply()
+
+    /** Lecturas del último envío bueno; si llegó algo, Samsung Health sí está compartiendo. */
+    var lastSamples: Int
+        get() = p.getInt("lastSamples", 0)
+        set(v) = p.edit().putInt("lastSamples", v).apply()
+
     fun clear() = p.edit().clear().apply()
 }

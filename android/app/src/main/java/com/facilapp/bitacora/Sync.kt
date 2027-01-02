@@ -26,6 +26,7 @@ object Sync {
             val workouts = payload.getJSONArray("workouts").length()
             Api.upload(token, payload)
             prefs.lastOkAt = System.currentTimeMillis()
+            prefs.lastSamples = samples + workouts
             val plural = if (workouts == 1) "entrenamiento" else "entrenamientos"
             "Enviado ${stamp()}: $samples lecturas y $workouts $plural."
         } catch (e: ApiError) {

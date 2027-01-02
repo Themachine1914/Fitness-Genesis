@@ -2,6 +2,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Para pedir "sin restricciones" de batería con un solo toque (la app no es de la Play Store). -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
 
     <!-- Lo que la app lee de Health Connect. Solo lectura: nunca escribe. -->
     <uses-permission android:name="android.permission.health.READ_STEPS" />
@@ -21,8 +23,8 @@
 
     <application
         android:allowBackup="false"
-        android:icon="@drawable/ic_launcher"
-        android:label="Bitácora"
+        android:icon="@mipmap/ic_launcher"
+        android:label="FacilFitness"
         android:supportsRtl="true"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
 

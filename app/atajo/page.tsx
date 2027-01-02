@@ -52,7 +52,7 @@ export default async function AtajoPage() {
           <li>Corre el atajo una vez con el iPhone desbloqueado y acepta los permisos que pida.</li>
         </ol>
         <p className="mt-4 text-sm text-[var(--muted)]">
-          Las dos automatizaciones tienen que estar encendidas en Health Auto Export. Al terminar, vuelve a Bitácora: ahí te dice qué llegó.
+          Las dos automatizaciones tienen que estar encendidas en Health Auto Export. Al terminar, vuelve a FacilFitness: ahí te dice qué llegó.
         </p>
       </section>
       <ShortcutGuide origin={origin} />

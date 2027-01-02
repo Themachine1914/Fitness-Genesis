@@ -9,11 +9,11 @@ const archivo = Archivo({
 });
 
 export const metadata: Metadata = {
-  title: "Bitácora · Genesis",
-  description: "Registro de peso, presión y comidas para el plan de 12 semanas.",
-  applicationName: "Bitácora",
+  title: "FacilFitness",
+  description: "Peso, comida, ejercicio y salud en un solo lugar.",
+  applicationName: "FacilFitness",
   manifest: "/manifest.webmanifest",
-  appleWebApp: { capable: true, title: "Bitácora" },
+  appleWebApp: { capable: true, title: "FacilFitness" },
   icons: {
     icon: [
       { url: "/favicon-32.png", sizes: "32x32", type: "image/png" },

@@ -190,7 +190,7 @@ export const GUIDE: GuideTopic[] = [
     words: "sincronizar health auto export atajo reloj watch hora no llegan datos pasos",
     steps: [
       "En **Hoy** o en **Salud**, toca **Sincronizar**. Se abre el atajo del iPhone.",
-      "Cuando termine, vuelve a Bitácora. Te dice qué llegó y se actualiza sola.",
+      "Cuando termine, vuelve a FacilFitness. Te dice qué llegó y se actualiza sola.",
       "Si dice **No llegó nada**, desbloquea el iPhone y corre el atajo desde la app Atajos para ver el error.",
     ],
     note: "Sin tocar nada, el iPhone trata de mandarlos cada hora, pero iOS puede atrasarlo. El botón solo sale en iPhone y iPad.",

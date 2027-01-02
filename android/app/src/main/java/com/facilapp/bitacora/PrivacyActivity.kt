@@ -15,11 +15,11 @@ class PrivacyActivity : Activity() {
             textSize = 16f
             setTextColor(Ui.INK)
             text = """
-                Cómo usa Bitácora tus datos de salud
+                Cómo usa FacilFitness tus datos de salud
 
-                Bitácora lee de Health Connect tus pasos, calorías activas, entrenamientos, pulso, pulso en reposo, variabilidad del pulso, sueño, peso y presión.
+                FacilFitness lee de Health Connect tus pasos, calorías activas, entrenamientos, pulso, pulso en reposo, variabilidad del pulso, sueño, peso y presión.
 
-                Los manda cada hora a tu cuenta de Bitácora, y solo a tu cuenta. No escribe nada en Health Connect y no comparte tus datos con nadie más.
+                Los manda cada hora a tu cuenta de FacilFitness, y solo a tu cuenta. No escribe nada en Health Connect y no comparte tus datos con nadie más.
 
                 Puedes quitar los permisos cuando quieras en Health Connect, o tocar Salir en la app.
             """.trimIndent()

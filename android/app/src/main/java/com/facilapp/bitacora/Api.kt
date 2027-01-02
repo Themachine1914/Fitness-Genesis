@@ -7,7 +7,7 @@ import java.net.URL
 
 class ApiError(message: String, val status: Int = 0) : IOException(message)
 
-/** Habla con la web de Bitácora. Todo por HTTPS. */
+/** Habla con la web de FacilFitness. Todo por HTTPS. */
 object Api {
     private val base = BuildConfig.SERVER
 

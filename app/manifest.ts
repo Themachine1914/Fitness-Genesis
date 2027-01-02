@@ -2,9 +2,9 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Bitácora · Genesis",
-    short_name: "Bitácora",
-    description: "Registro de peso, presión y comidas para el plan de 12 semanas.",
+    name: "FacilFitness",
+    short_name: "FacilFitness",
+    description: "Peso, comida, ejercicio y salud en un solo lugar.",
     start_url: "/",
     display: "standalone",
     background_color: "#d8e8df",

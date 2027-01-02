@@ -1,4 +1,4 @@
-# Bitácora (fitness-genesis)
+# FacilFitness (repo fitness-genesis; antes se llamaba Bitácora)
 
 @AGENTS.md
 
@@ -46,3 +46,9 @@
 - Las metas personales (nombre, edad, sexo, fechas, peso inicial y meta, condiciones) salen de `loadGoals(store, userId)` en `lib/plan-docs.ts`. `PLAN` en `lib/plan.ts` son solo los valores de Genesis; no lo uses directo para algo que dependa de la persona, pasa `goals`.
 - Migraciones en dos pasos porque las vistas previas usan la misma base que producción: `011` es compatible con el código viejo; `012` solo después de publicar el código con cuentas. La app no deja crear otra cuenta hasta que corre la 012.
 - RLS no protege nada aquí (conexión directa); la separación la hacen el código y `lib/accounts.test.ts`.
+
+## Nombre, ícono y app Android
+
+- La app se llama FacilFitness (2 ene 2027). Los íconos salen de `design/iconos/<nombre>.svg` con `node scripts/make-icons.mjs <nombre>`, que escribe los PNG de `public/` y los mipmap de Android. No edites los PNG a mano.
+- `android/`: app Kotlin sin Compose que lee Health Connect cada hora (WorkManager) y manda `{ samples, workouts }` a `/api/health/import` con el token de la persona. Entra con usuario y contraseña (`/api/login` + `/api/users/token`). Al entrar muestra una guía de 4 pasos (Samsung Health → Health Connect, permisos, batería sin restricción, primer envío) que se puede volver a abrir.
+- El APK lo arma `.github/workflows/android.yml` en cada push que toque `android/`. Sin el secreto `BITACORA_KEYSTORE_B64` se firma con una llave de prueba distinta cada vez, y no actualiza encima de la anterior.

@@ -36,7 +36,7 @@ function LoginForm() {
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-lg flex-col justify-center px-6 py-10">
-      <h1 className="font-serif text-4xl leading-tight">Bitácora</h1>
+      <h1 className="font-serif text-4xl leading-tight">FacilFitness</h1>
       <p className="mt-3 max-w-sm text-[var(--muted)]">
         Peso, presión, sueño, comidas y tu plan de ejercicio, en un solo lugar.
       </p>
