@@ -35,6 +35,10 @@
 - Sin etiquetas encima de los títulos, sin "·" para separar datos (usa comas), sin emojis en tarjetas.
 - Nada de etiquetas en mayúsculas ni letras de 10–11 px.
 
+## Guía de uso (regla fija de Genesis)
+- La guía de la app está en `/guia` y su texto en `lib/guide.ts`. **Todo cambio que agregue, quite o renombre algo que se usa debe actualizar la guía en ese mismo cambio**, sin esperar a que lo pida.
+- En la guía, las **negritas** son solo nombres que se ven en pantalla; `lib/guide.test.ts` falla si uno ya no existe.
+
 ## Cuentas (fase 1, rama `cuentas`)
 
 - Cada persona tiene su cuenta (`app_users`). Genesis es el dueño: id `genesis`, entra con `APP_PASSWORD` dejando el usuario vacío, y su teléfono usa `INGEST_TOKEN`. Los demás tienen contraseña (scrypt) y un token propio (solo se guarda su sha256, se muestra una vez).

@@ -121,6 +121,10 @@ export function SyncPhone({ onArrive }: { onArrive: () => void | Promise<void> }
             No llegó nada.{" "}
             <Link href="/atajo#sincronizar" className="font-semibold underline underline-offset-4">
               Revisa el atajo del botón
+            </Link>{" "}
+            o mira la{" "}
+            <Link href="/guia#sincronizar" className="font-semibold underline underline-offset-4">
+              guía
             </Link>
             .
           </p>

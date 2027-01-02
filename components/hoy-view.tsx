@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { TodayExercise } from "@/lib/exercise-swaps";
 import type { HoyToca } from "@/lib/gamification";
@@ -71,7 +72,12 @@ export function HoyView() {
       {problem}
       <header className="flex items-baseline justify-between gap-3">
         <h1 className="wide text-lg font-bold first-letter:uppercase">{longDate(data.today)}</h1>
-        <p className="text-sm text-[var(--muted)]">{planDay(data)}</p>
+        <div className="flex items-baseline gap-3 text-sm">
+          <p className="text-[var(--muted)]">{planDay(data)}</p>
+          <Link href="/guia" className="-my-3 py-3 font-semibold underline underline-offset-4">
+            Guía
+          </Link>
+        </div>
       </header>
 
       {bp?.flag === "crisis" ? (
